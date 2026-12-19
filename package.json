@@ -9,7 +9,9 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "postinstall": "node scripts/monaco.mjs",
-    "test": "playwright test"
+    "test": "npm run test:api && playwright test",
+    "test:api": "node --conditions=react-server --import tsx --test tests/api/*.test.ts",
+    "test:live": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx tests/api/live.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
