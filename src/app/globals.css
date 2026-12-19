@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark,.dark *));
+:root {
+  --bg: #f6f8fa;
+  --panel: #fff;
+  --fg: #0d1b23;
+  --muted: #536373;
+  --line: #dce2e7;
+  --surface: #edf2f5;
+  --brand: #007964;
+  --on-brand: white;
+  --danger: #c92f44;
+  --warning: #ab5b04;
+  --info: #2664ce;
+}
+.dark {
+  --bg: #06090e;
+  --panel: #0d121a;
+  --fg: #f5f8fc;
+  --muted: #9ca8ba;
+  --line: #232c37;
+  --surface: #161e29;
+  --brand: #5df4cb;
+  --on-brand: #04211e;
+  --danger: #ff7885;
+  --warning: #ffc375;
+  --info: #81b4ff;
+}
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-background: var(--bg);
+  --color-card: var(--panel);
+  --color-foreground: var(--fg);
+  --color-muted-foreground: var(--muted);
+  --color-border: var(--line);
+  --color-muted: var(--surface);
+  --color-accent: var(--surface);
+  --color-accent-foreground: var(--fg);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--on-brand);
+  --color-destructive: var(--danger);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--fg);
+  --color-input: var(--line);
+  --color-ring: var(--brand);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+}
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 32px;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    letter-spacing: -0.012em;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: #26c7a04d;
+  }
+}
+@layer components {
+  .panel {
+    @apply bg-card rounded-xl border;
+  }
+  .muted {
+    @apply text-muted-foreground text-sm;
+  }
+  .kicker {
+    @apply text-xs tracking-widest uppercase font-mono text-primary;
+  }
+  .control {
+    @apply bg-card border rounded-md px-3 text-sm h-9 max-w-full;
+  }
+  .enter {
+    animation: enter 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    animation-iteration-count: 1 !important;
+  }
+}
