@@ -26,7 +26,7 @@ export default function Settings() {
     <>
       <Heading
         title="Settings"
-        description="Customize your demo workspace and editor."
+        description="Customize your workspace and editor."
       />
       <div className="max-w-3xl space-y-5">
         <section className="panel p-5 sm:p-6">
@@ -85,19 +85,19 @@ export default function Settings() {
           </label>
         </section>
         <section className="panel p-5 sm:p-6">
-          <h2 className="font-semibold">Demo data</h2>
+          <h2 className="font-semibold">Tab storage</h2>
           <p className="muted my-3">
-            Remove your submitted snippets and restore the sample workspace. The
-            color theme is preserved.
+            Clear all Gemini and demo reviews and restore the sample workspace.
+            The color theme is preserved.
           </p>
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="outline" className="text-destructive">
-                Reset demo
+                Reset workspace
               </Button>
             </DialogTrigger>
             <DialogContent>
-              <DialogTitle>Reset this demo?</DialogTitle>
+              <DialogTitle>Reset this workspace?</DialogTitle>
               <DialogDescription>
                 This clears your reviews, repositories, profile, and editor
                 preferences in this tab. This cannot be undone.
@@ -112,7 +112,7 @@ export default function Settings() {
                     onClick={() => {
                       reset();
                       setName("Alex Morgan");
-                      setNotice("Demo restored.");
+                      setNotice("Workspace restored.");
                     }}
                   >
                     Reset workspace

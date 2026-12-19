@@ -14,6 +14,7 @@ import {
   PanelLeft,
   Settings2,
   FlaskConical,
+  HardDrive,
 } from "lucide-react";
 import { useDemo } from "@/demo/provider";
 import { cn } from "@/lib/utils";
@@ -94,12 +95,12 @@ function Sidebar({
             </span>
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{data.name}</p>
-              <p className="muted text-xs">Demo workspace</p>
+              <p className="muted text-xs">Local workspace</p>
             </div>
           </Link>
         )}
         <Button asChild size="icon" variant="ghost">
-          <Link href="/" title="Exit demo" aria-label="Exit demo">
+          <Link href="/" title="Exit workspace" aria-label="Exit workspace">
             <LogOut />
           </Link>
         </Button>
@@ -111,6 +112,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [mini, setMini] = useState(false);
   const [open, setOpen] = useState(false);
   const path = usePathname();
+  const mock = path === "/repositories" || path === "/pull-requests";
   return (
     <div className="min-h-dvh flex">
       <aside
@@ -155,9 +157,24 @@ export function Shell({ children }: { children: React.ReactNode }) {
             Workspace /{" "}
             {links.find((l) => l.href === path)?.name ?? "Review results"}
           </span>
-          <span className="inline-flex items-center gap-2 rounded-md px-2.5 h-7 text-xs font-medium text-warning bg-warning/10 ml-auto">
-            <FlaskConical size={14} />
-            Demo mode · Mock data
+          <span
+            className={cn(
+              "inline-flex items-center gap-2 rounded-md px-2.5 h-7 text-xs font-medium ml-auto",
+              mock
+                ? "text-warning bg-warning/10"
+                : "bg-muted text-muted-foreground",
+            )}
+          >
+            {mock ? (
+              <>
+                <FlaskConical size={14} /> Demo mode · Mock data
+              </>
+            ) : (
+              <>
+                <HardDrive size={14} />
+                Tab storage
+              </>
+            )}
           </span>
           <ThemeButton />
         </header>

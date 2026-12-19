@@ -108,15 +108,15 @@ const questions = [
   ],
   [
     "Is the demo using AI?",
-    "The demo uses a small set of local pattern checks with illustrative scores. Live AI reviews and GitHub connections are planned.",
+    "The demo uses a small set of local pattern checks with illustrative scores. Choose Gemini AI in the editor for a real review when a server key is configured.",
   ],
   [
     "What happens to my code?",
-    "Code stays in this browser tab’s session storage. You can clear reviews in Settings. Use sample code and avoid entering secrets.",
+    "Demo checks run locally. Gemini reviews send code and language to Google. This tab stores your reports until you reset the workspace in Settings or close the tab. Remove secrets first.",
   ],
   [
     "Which languages can I edit?",
-    "The playground supports TypeScript, JavaScript, Python, Go, Rust, and Java. Sample checks vary by language.",
+    "The playground supports TypeScript, JavaScript, Python, C, C++, Go, Rust, and Java. Sample checks vary by language.",
   ],
 ];
 export default function Home() {

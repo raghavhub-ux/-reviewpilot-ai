@@ -48,7 +48,7 @@ export function ReviewList({ items }: { items: Report[] }) {
           <div className="min-w-0 flex-1">
             <div className="text-sm font-medium truncate">{r.file}</div>
             <p className="text-muted-foreground text-xs mt-1 truncate">
-              {r.repo}
+              {r.source === "gemini" ? "Gemini AI" : "Demo"} · {r.repo}
             </p>
           </div>
           <span className="muted hidden md:block w-36">

@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { CodeXml, Download } from "lucide-react";
 import { useDemo } from "@/demo/provider";
 import { Heading } from "@/components/workspace/common";
-import { CodeView, Findings } from "@/components/review";
+import { ReviewDetail } from "@/components/workspace/review-detail";
 import { Button } from "@/components/ui/button";
 export default function Result() {
   const { data } = useDemo();
@@ -23,16 +23,31 @@ export default function Result() {
     );
   const { findings, score } = report;
   const summary = [
-    "ReviewPilot AI · Demo review",
+    report.source === "gemini"
+      ? "ReviewPilot AI · Gemini · " + report.model
+      : "ReviewPilot AI · Demo review",
     report.repo + " / " + report.file,
-    "Sample score " + score + "/100",
+    "Quality score " + score + "/100",
+    ...(report.source === "gemini"
+      ? [
+          report.summary,
+          "Time " + (report.timeComplexity ?? "N/A"),
+          "Space " + (report.spaceComplexity ?? "N/A"),
+        ]
+      : []),
     ...findings.map((f) =>
       [
-        f.severity + " · Line " + f.line + " · " + f.title,
+        f.severity +
+          (f.line === null ? " · File-wide" : " · Line " + f.line) +
+          " · " +
+          f.title,
         f.detail,
         f.fix,
       ].join("\n"),
     ),
+    ...(report.source === "gemini"
+      ? ["Improved code", report.improvedCode]
+      : []),
   ].join("\n\n");
   return (
     <>
@@ -49,9 +64,10 @@ export default function Result() {
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
             <a
-              download="reviewpilot-demo.txt"
+              download={"reviewpilot-" + report.source + ".txt"}
               href={
-                "data:text/plain;charset=utf-8," + encodeURIComponent(summary)
+                "data:text/plain;charset=utf-8," +
+                encodeURIComponent(summary.toWellFormed())
               }
             >
               <Download />
@@ -66,30 +82,7 @@ export default function Result() {
           </Button>
         </div>
       </Heading>
-      <div className="panel p-5 flex flex-wrap gap-5 items-center">
-        <div className="flex items-baseline">
-          <span className="font-semibold text-4xl text-primary">{score}</span>
-          <span className="muted">/100</span>
-        </div>
-        <div>
-          <h2 className="font-semibold">Demo quality score</h2>
-          <p className="muted">
-            Illustrative local checks only. Verify each suggestion manually.
-          </p>
-        </div>
-      </div>
-      <div className="grid xl:grid-cols-[55%_1fr] gap-5 items-start">
-        <section className="panel overflow-hidden min-w-0">
-          <h2 className="p-4 font-mono text-sm border-b truncate">
-            {report.file}
-          </h2>
-          <CodeView source={report} findings={findings} />
-        </section>
-        <section className="panel p-4 sm:p-5">
-          <h2 className="font-semibold mb-4">Findings ({findings.length})</h2>
-          <Findings items={findings} />
-        </section>
-      </div>
+      <ReviewDetail key={report.id} report={report} />
     </>
   );
 }

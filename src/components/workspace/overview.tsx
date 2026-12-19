@@ -24,9 +24,9 @@ import { Heading, NewReview, ReviewList } from "./common";
 import { useDemo } from "@/demo/provider";
 import { Button } from "@/components/ui/button";
 import { severityStyle } from "../review";
-import type { Report, Severity } from "@/lib/models";
-const levels: Severity[] = ["High", "Medium", "Low"];
-const colors = ["var(--danger)", "var(--warning)", "var(--info)"];
+import { type Report, severities as levels } from "@/lib/models";
+
+const colors = ["#e11d48", "var(--danger)", "var(--warning)", "var(--info)"];
 const tooltip = {
   background: "var(--panel)",
   border: "1px solid var(--line)",
@@ -41,6 +41,10 @@ function average(items: Report[]) {
 }
 export function Overview({ analytics = false }: { analytics?: boolean }) {
   const { data } = useDemo();
+  const [source, setSource] = useState(
+    data.reports.some((r) => r.source === "gemini") ? "gemini" : "demo",
+  );
+  const reports = data.reports.filter((r) => r.source === source);
   const [days, setDays] = useState(7);
   const [metric, setMetric] = useState("Reviews");
   const [repo, setRepo] = useState("");
@@ -55,7 +59,7 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
       }),
     };
   });
-  const items = data.reports.filter(
+  const items = reports.filter(
     (r) =>
       (!repo || repo === r.repo) &&
       calendar.some((d) => d.date === new Date(r.created).toDateString()),
@@ -98,6 +102,18 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
         }
       >
         <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Review source"
+            className="control"
+            value={source}
+            onChange={(e) => {
+              setSource(e.target.value);
+              setRepo("");
+            }}
+          >
+            <option value="demo">Demo data</option>
+            <option value="gemini">Gemini AI</option>
+          </select>
           {analytics && (
             <select
               aria-label="Repository"
@@ -106,11 +122,9 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
               onChange={(e) => setRepo(e.target.value)}
             >
               <option value="">All repositories</option>
-              {Array.from(new Set(data.reports.map((r) => r.repo))).map(
-                (name) => (
-                  <option key={name}>{name}</option>
-                ),
-              )}
+              {Array.from(new Set(reports.map((r) => r.repo))).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
             </select>
           )}
           <select
