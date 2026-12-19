@@ -55,7 +55,7 @@ export function checkSnippet({ code, language }: Snippet) {
     const index = lines.findIndex((line) => pattern.test(line));
     if (index !== -1) findings.push({ ...finding, line: index + 1 });
   }
-  const weights = { High: 10, Medium: 6, Low: 2 };
+  const weights = { Critical: 20, High: 10, Medium: 6, Low: 2 };
   return {
     findings,
     score: 100 - findings.reduce((sum, f) => sum + weights[f.severity], 0),

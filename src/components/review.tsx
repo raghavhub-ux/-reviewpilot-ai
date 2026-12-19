@@ -2,12 +2,18 @@ import type { Finding, Snippet } from "@/lib/models";
 import {
   ChevronDown,
   CircleAlert,
+  OctagonAlert,
   TriangleAlert,
   Info,
   CheckCircle2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 export const severityStyle = {
+  Critical: {
+    icon: OctagonAlert,
+    color: "text-rose-700 dark:text-rose-400",
+    bg: "bg-rose-500/20",
+  },
   High: {
     icon: CircleAlert,
     color: "text-destructive",
@@ -53,7 +59,7 @@ export function CodeView({
       aria-label="Reviewed source"
     >
       <div className="min-w-full w-max">
-        {source.code.split("\n").map((line, i) => {
+        {source.code.split(/\r\n?|\n/).map((line, i) => {
           const issue = findings.find((f) => f.line === i + 1);
           return (
             <div
@@ -88,8 +94,8 @@ export function Findings({ items }: { items: Finding[] }) {
         const { icon: Icon, color, bg } = severityStyle[severity];
         return (
           <details
-            className="group border rounded-lg bg-background/40"
-            key={title}
+            className="group border rounded-lg bg-background/40 [overflow-wrap:anywhere]"
+            key={i + "-" + title}
             open={i === 0}
           >
             <summary className="flex items-center gap-2 p-3 text-sm font-medium list-none">
@@ -111,7 +117,7 @@ export function Findings({ items }: { items: Finding[] }) {
             </summary>
             <div className="px-4 pb-4 text-[13px] leading-relaxed text-muted-foreground">
               <span className="font-mono text-xs text-foreground">
-                Line {line} ·{" "}
+                {line === null ? "File-wide" : "Line " + line} ·{" "}
               </span>
               {detail}
               <p className="mt-2">

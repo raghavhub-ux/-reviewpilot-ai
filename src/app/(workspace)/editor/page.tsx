@@ -45,6 +45,7 @@ function Playground() {
       id,
       created: Date.now(),
       ...checkSnippet(input),
+      source: "demo" as const,
     };
     setBusy(true);
     update({

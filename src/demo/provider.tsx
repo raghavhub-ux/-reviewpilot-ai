@@ -29,7 +29,12 @@ function fresh(): Workspace {
 function load(): Workspace {
   try {
     const saved = sessionStorage.getItem(key);
-    if (saved) return JSON.parse(saved);
+    if (saved) {
+      const workspace: Workspace = JSON.parse(saved);
+      // Day 1 stored local reports without a source marker.
+      for (const report of workspace.reports) report.source ??= "demo";
+      return workspace;
+    }
   } catch {
     /* Session storage can be disabled in private browsing. */
   }

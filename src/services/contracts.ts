@@ -1,4 +1,11 @@
-import type { Snippet, Report, Repo, PullRequest } from "@/lib/models";
+import type {
+  Snippet,
+  ReviewInput,
+  Analysis,
+  Report,
+  Repo,
+  PullRequest,
+} from "@/lib/models";
 
 // Future server-side ports. Implementations must authorize each workspace and repository.
 export type Scope = { userId: string; workspaceId: string };
@@ -16,8 +23,5 @@ export interface ContextIndex {
   retrieve(scope: Scope, input: Snippet): Promise<ContextChunk[]>;
 }
 export interface ReviewEngine {
-  review(
-    input: Snippet,
-    context: ContextChunk[],
-  ): Promise<Pick<Report, "findings" | "score">>;
+  review(input: ReviewInput, signal: AbortSignal): Promise<Analysis>;
 }

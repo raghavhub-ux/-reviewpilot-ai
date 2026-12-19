@@ -24,6 +24,8 @@ export async function login(user: any) {
 }`,
 };
 export const examples: Record<Language, string> = {
+  c: '#include <stdio.h>\n\nint main(void) {\n  // TODO check the result\n  printf("Hello");\n  return 0;\n}',
+  cpp: '#include <iostream>\n\nint main() {\n  // TODO read a name\n  std::cout << "Hello";\n}',
   typescript: sample.code,
   javascript:
     "export function total(items) {\n  var sum = 0\n  for (const item of items) sum += item.price\n  console.log(sum)\n  return sum\n}",
@@ -83,6 +85,7 @@ export function seedHistory(now: number): Report[] {
     return {
       ...input,
       id: "demo-" + i,
+      source: "demo",
       created: now - 86400000 * days - ((i % 4) + 1) * 900000,
       ...checkSnippet(input),
     };
