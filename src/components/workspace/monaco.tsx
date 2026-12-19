@@ -1,0 +1,54 @@
+"use client";
+import Editor, { loader } from "@monaco-editor/react";
+import { useTheme } from "next-themes";
+import type { Language } from "@/lib/models";
+loader.config({ paths: { vs: "/monaco/vs" } });
+export default function Monaco({
+  value,
+  language,
+  wrap,
+  onChange,
+}: {
+  value: string;
+  language: Language;
+  wrap: boolean;
+  onChange: (code: string) => void;
+}) {
+  const { resolvedTheme } = useTheme();
+  return (
+    <Editor
+      height="clamp(330px,55vh,720px)"
+      value={value}
+      onChange={(v) => onChange(v ?? "")}
+      language={language}
+      beforeMount={(m) => {
+        m.editor.defineTheme("pilot", {
+          base: "vs-dark",
+          inherit: true,
+          rules: [],
+          colors: {
+            "editor.background": "#090e16",
+            "editor.lineHighlightBackground": "#131c27",
+          },
+        });
+        m.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
+          noSemanticValidation: true,
+        });
+      }}
+      theme={resolvedTheme === "dark" ? "pilot" : "light"}
+      options={{
+        ariaLabel: "Code to review",
+        fontFamily: "var(--font-geist-mono),monospace",
+        fontSize: 14,
+        lineHeight: 24,
+        wordWrap: wrap ? "on" : "off",
+        padding: { top: 16 },
+        minimap: { enabled: false },
+        scrollBeyondLastLine: false,
+        automaticLayout: true,
+        tabSize: 2,
+        accessibilitySupport: "auto",
+      }}
+    />
+  );
+}

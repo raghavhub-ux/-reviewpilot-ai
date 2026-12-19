@@ -41,14 +41,12 @@ export const repos: Repo[] = [
 ];
 const sources: Snippet[] = [
   sample,
-  ...repos
-    .slice(1)
-    .map(({ name, language }, i) => ({
-      repo: name,
-      file: ["orders.py", "cart.js", "main.go"][i],
-      language,
-      code: examples[language],
-    })),
+  ...repos.slice(1).map(({ name, language }, i) => ({
+    repo: name,
+    file: ["orders.py", "cart.js", "main.go"][i],
+    language,
+    code: examples[language],
+  })),
 ];
 export const pulls: PullRequest[] = sources.map((source, i) => ({
   source,
@@ -74,12 +72,12 @@ export function seedHistory(now: number): Report[] {
     const input = clean
       ? {
           ...source,
-          code: source.code
-            .replace(
-              /.*(?:secret =|api_key =|console.log|print\(|fmt.Println|var sum).*/g,
-              "",
-            )
-            .replace("user: any", "user: User"),
+          code: [
+            "export function userId(user: { id: string }) {\n  return user.id\n}",
+            "def load_orders(client, key):\n    return client.fetch(key)",
+            "export function total(items) {\n  return items.reduce((sum, item) => sum + item.price, 0)\n}",
+            "package main\n\nfunc main() {}",
+          ][i % 4],
         }
       : source;
     return {
