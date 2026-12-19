@@ -38,7 +38,7 @@ function Playground() {
   const invalid =
     input.code.length > 50000 || input.code.split("\n").length > 2000;
   function run() {
-    const id = crypto.randomUUID();
+    const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
     const report = {
       ...input,
       file: input.file.trim(),
