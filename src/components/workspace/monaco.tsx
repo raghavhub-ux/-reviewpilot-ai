@@ -1,5 +1,5 @@
 "use client";
-import Editor, { loader } from "@monaco-editor/react";
+import Editor, { loader, DiffEditor } from "@monaco-editor/react";
 import { useTheme } from "next-themes";
 import type { Language } from "@/lib/models";
 loader.config({
@@ -9,11 +9,13 @@ export default function Monaco({
   value,
   language,
   wrap,
+  readOnly,
   onChange,
 }: {
   value: string;
   language: Language;
   wrap: boolean;
+  readOnly: boolean;
   onChange: (code: string) => void;
 }) {
   const { resolvedTheme } = useTheme();
@@ -39,6 +41,8 @@ export default function Monaco({
       }}
       theme={resolvedTheme === "dark" ? "pilot" : "light"}
       options={{
+        readOnly,
+        links: false,
         ariaLabel: "Code to review",
         fontFamily: "var(--font-geist-mono),monospace",
         fontSize: 14,
@@ -50,6 +54,43 @@ export default function Monaco({
         automaticLayout: true,
         tabSize: 2,
         accessibilitySupport: "auto",
+      }}
+    />
+  );
+}
+
+export function Comparison({
+  original,
+  improved,
+  language,
+}: {
+  original: string;
+  improved: string;
+  language: Language;
+}) {
+  const { resolvedTheme } = useTheme();
+  return (
+    <DiffEditor
+      height="clamp(320px,52vh,670px)"
+      original={original}
+      modified={improved}
+      language={language}
+      theme={resolvedTheme === "dark" ? "vs-dark" : "light"}
+      options={{
+        readOnly: true,
+        originalEditable: false,
+        links: false,
+        automaticLayout: true,
+        renderSideBySide: true,
+        useInlineViewWhenSpaceIsLimited: true,
+        renderSideBySideInlineBreakpoint: 720,
+        ignoreTrimWhitespace: false,
+        scrollBeyondLastLine: false,
+        wordWrap: "on",
+        minimap: { enabled: false },
+        fontSize: 13,
+        lineHeight: 23,
+        padding: { top: 12 },
       }}
     />
   );

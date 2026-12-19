@@ -1,0 +1,31 @@
+import type { ReviewInput, ReviewResult } from "./models";
+import { lineCount, responseSchema } from "./review-schema";
+import { messages, type ReviewError } from "./review-errors";
+
+export async function analyze(
+  { code, language }: ReviewInput,
+  signal: AbortSignal,
+): Promise<{ result: ReviewResult } | { error: ReviewError }> {
+  try {
+    const response = await fetch("/api/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, language }),
+      signal,
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      return {
+        error:
+          typeof payload?.error === "string" &&
+          Object.hasOwn(messages, payload.error)
+            ? payload.error
+            : "upstream",
+      };
+    }
+    const parsed = responseSchema(lineCount(code)).safeParse(payload);
+    return parsed.success ? { result: parsed.data } : { error: "malformed" };
+  } catch {
+    return { error: signal.aborted ? "timeout" : "network" };
+  }
+}
