@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "postinstall": "node scripts/monaco.mjs"
+    "postinstall": "node scripts/monaco.mjs",
+    "test": "playwright test"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
