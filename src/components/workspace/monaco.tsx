@@ -72,6 +72,18 @@ export function Comparison({
   return (
     <DiffEditor
       height="clamp(320px,52vh,670px)"
+      keepCurrentOriginalModel
+      keepCurrentModifiedModel
+      onMount={(editor) => {
+        // The React wrapper otherwise disposes the models before the diff widget.
+        const pair = editor.getModel();
+        editor.onDidDispose(() =>
+          queueMicrotask(() => {
+            pair?.original.dispose();
+            pair?.modified.dispose();
+          }),
+        );
+      }}
       original={original}
       modified={improved}
       language={language}
