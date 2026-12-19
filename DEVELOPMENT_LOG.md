@@ -28,3 +28,26 @@ Demo results are illustrative. No real account, GitHub installation, repository 
 2. Create migrations for workspaces, memberships, repositories, reviews and findings. Add row-level security and tests proving isolation.
 3. Implement a server-side review store and validate the request and response types. Define code retention and deletion policies.
 4. Test sign-in, sign-out, session renewal, authorized history reads and denial of cross-workspace access before planning GitHub and Gemini integration.
+
+# Day 2 · Gemini code reviews
+
+Day 2 prioritized Gemini over the tentative Day 1 roadmap. The original UI, local fixtures, navigation, editor, themes, export and history remain in place. No Supabase, GitHub API, Pinecone or retrieval work was started.
+
+## Delivered
+
+- Added the official Google GenAI SDK, server-only adapter and App Router endpoint. The default model is configurable with `GEMINI_MODEL`. The server is the only place that reads `GEMINI_API_KEY`.
+- Defined strict request, model and browser response validators. Checks cover syntax, logic, security, performance, practices, readability and maintainability. Results include a score, summary, severity, source locations, suggested fixes, improved source and complexity estimates.
+- Added explicit Gemini and Demo choices, C and C++ examples, progress, cancellation, error feedback, copy controls, a read-only comparison and issue filtering. History labels every source. Analytics keeps demo and AI metrics separate.
+- Documented configuration, data handling, deployment constraints, the request lifecycle and 15 interview questions in the README, architecture notes and [Day 2 learning guide](DAY_2_LEARNING.md).
+
+## Fixes and verification
+
+- Separated Node API tests from Playwright discovery so the server-only SDK stays out of the browser runner.
+- Switched multiline browser tests to real clipboard paste. Simulated typing added indentation to Python input.
+- Fixed a Monaco cleanup error triggered by navigating away from a diff. Regression coverage closes, reopens, resizes and leaves the comparison.
+- Production build, lint with zero warnings, and strict TypeScript passed. All 11 Node tests and 12 Chromium tests passed. The API suite exercised the real SDK with intercepted HTTP requests. Browser checks used the production Next.js server, mocked AI responses and the real unconfigured endpoint.
+- The live test detected no Gemini credentials and skipped. No real Google inference or model-quality verification was performed. To run a small paid or quota-consuming smoke check, configure the key locally and use `npm run test:live`.
+
+## Day 3 preparation
+
+Verify the chosen model and quota against the target Google account using synthetic snippets. Decide who may submit code, what may be retained and how deletion should work. Plan authenticated sessions, tenant isolation and distributed request limits before exposing a keyed service to the public. The current server budget is per process. The existing login and signup forms are still simulations.

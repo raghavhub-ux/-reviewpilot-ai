@@ -1,40 +1,58 @@
-# Architecture
+# ReviewPilot AI architecture
 
-## Runtime
+Next.js App Router hosts the existing Day 1 interface and a Node.js Gemini endpoint. The root theme provider, Tailwind tokens, Geist fonts, shadcn/ui components, Lucide icons, mobile navigation and animated landing page remain shared.
 
-Next.js App Router renders the marketing page and shared document. The theme provider applies a class to the root. Tailwind v4 maps CSS variables to both palettes. shadcn/ui primitives use Radix for dialog focus management and switch behavior. Local Geist and Geist Mono provide UI and code typography.
+## Review flow
 
-The `(workspace)` route group shares a client provider and a collapsible navigation shell. Its initial loading state keeps browser storage and locale-specific dates out of server markup. A tab can load a report directly if its ID is in the tab's session. Unknown IDs show a link to History. Browser data is untrusted and provides no authorization.
+```text
+Monaco editor
+  ├─ Demo      → checkSnippet in the browser → demo report
+  └─ Gemini AI → POST /api/review
+                   → transport and input checks
+                   → process quota
+                   → Google GenAI SDK → Gemini
+                   → validate JSON and lines
+                   → browser response check → Gemini report
 
-## Source map
+Successful report → tab provider → results, export, history, filtered metrics
+Failed request    → editor error → retry, cancel or explicitly select Demo
+```
 
-| Path | Responsibility |
+The editor checks GET `/api/review` at runtime. The response contains only a boolean indicating whether a key is configured. It makes no inference request. A missing key enables only the local path. Opening a previous demo review keeps demo selected. Users must choose Gemini and submit before code can leave the browser.
+
+POST accepts exactly `code` and `language` as JSON. Names, repository details, account data and previous reviews stay in the browser. The route chooses the model and credentials. It sends a fixed system instruction and a separate JSON-encoded user message without tools or execution capabilities. No application database, server-side history, remote context search or third-party analytics is involved.
+
+## Files and boundaries
+
+| Module | Responsibility |
 | --- | --- |
-| `src/app` | Route entry points, root layout, icon and global styling |
-| `src/components/ui` | Local shadcn/ui button, input, label, switch and dialog |
-| `src/components/workspace` | Navigation, Monaco wrapper, shared lists and Recharts overview |
-| `src/components` | Brand, auth forms, theme, animated background and review rendering |
-| `src/lib/models.ts` | Typed snippets, reports, findings, repositories and pull requests |
-| `src/demo` | Fixtures, local checks, session state and reset |
-| `src/services/contracts.ts` | Type-only interfaces for future adapters |
-| `scripts/monaco.mjs` | Same-origin editor distribution during installation |
-| `tests/workspace.spec.ts` | Chromium coverage for navigation and primary workflows |
+| `src/app/(workspace)/editor/page.tsx` | Snippet selection, explicit mode, request lifecycle and successful report creation |
+| `src/components/workspace/monaco.tsx` | Lazy editor and read-only diff using local assets copied by `scripts/monaco.mjs` |
+| `src/lib/review-client.ts` | Same-origin request, error mapping and browser response validation |
+| `src/app/api/review/route.ts` | Availability, bounded body reader, model selection, rate limit and no-store responses |
+| `src/services/contracts.ts` | ReviewEngine interface and reserved persistence, source and retrieval interfaces |
+| `src/services/gemini.ts` | Server-only Google GenAI client, instructions, schema conversion, provider errors and parsing |
+| `src/lib/models.ts`, `src/lib/review-schema.ts` | Discriminated review types, language allowlist, strict Zod checks and bounds |
+| `src/lib/review-errors.ts` | Public allowlist of actionable error messages |
+| `src/demo` | Example data, pattern checks, shared tab provider and Day 1 migration |
+| `src/components/review.tsx`, `src/components/workspace/review-detail.tsx` | Escaped source, severity filters, findings, complexity, copy and diff |
+| `src/components/workspace/overview.tsx` | Recharts charts derived separately for each source |
 
-## Data flow
+## Response contract
 
-- The editor accepts a repository name, PR ID or review ID as a query parameter. It resolves source locally. Source text stays out of the URL.
-- Monaco loads on demand in the browser. Review submission creates a report, updates the shared state and navigates to its ID. The report view renders code as escaped text.
-- History, dashboard and analytics derive metrics from the same array. Date filters use local calendar days. Example entries are seeded relative to session creation.
-- Tracking controls the sample PR list. Removing a repository retains earlier reports. New mock repositories have a language example and no generated pull requests.
+An AI report contains an integer score from 0 through 100, nonblank summary, up to 30 findings, nullable time and space complexity estimates, and nonblank improved source. Each finding requires a title, severity, detail, fix, and a line between 1 and the original line count or null for file-wide issues. Severity order is Critical, High, Medium, Low. The adapter converts the validator to the supported JSON Schema subset. Local validation also enforces text limits. Unexpected properties, incomplete generations, invalid JSON and out-of-range lines fail the request.
 
-## Integration plan
+The server adds `source: "gemini"` and the configured model after validation. Only the browser demo path creates `source: "demo"`. The session provider labels legacy unmarked records as demo. Browser state is untrusted and cannot prove provenance to another user or server.
 
-Keep the demo path independent. The empty names in `.env.example` are reservations. Do not expose secrets to client components.
+## Safety and operations
 
-1. **Supabase** will provide authentication, workspace membership and a server-side `ReviewStore`. Derive scope from the verified session, enforce row-level security and test cross-workspace isolation. Store findings separately from source and define retention before accepting private code.
-2. **GitHub App** will implement `SourceControl`. Validate installation permissions and webhook signatures, deduplicate delivery IDs and load only authorized revisions. The current one-file PR sample will need a multi-file diff model.
-3. **Pinecone** can back `ContextIndex`. Partition chunks by workspace and repository, retain file and revision metadata and remove stale revisions on updates or revocation.
-4. **RAG** will retrieve allowed chunks for the changed code within a token budget. Treat repository text as untrusted data, record citations and support review without retrieval.
-5. **Gemini** will implement `ReviewEngine` behind a server boundary. Apply request limits, redact sensitive inputs, validate returned severity and line ranges, then save a normalized report. Keep provider errors separate from successful reviews with zero findings.
+- Reject cross-site browser submissions, invalid JSON, unsupported languages, blank code, raw payloads over 310,000 bytes, inputs above 50,000 UTF-16 units and files over 2,000 lines.
+- Cap attempts at 12 per rolling minute per server process. This protects a private prototype. It is shared across users, resets on restart and does not coordinate across replicas. Origin checks do not authenticate callers. Require real identity and shared quota enforcement before public keyed deployment.
+- Limit generation to 32,768 tokens and one SDK attempt. The server deadline is 60 seconds and the browser deadline is 70 seconds. Abort signals are best effort. Some hosts impose shorter function timeouts.
+- Return stable error codes for request errors, provider authentication, quota, timeout, blocked content, invalid output and upstream failures. Avoid logging provider messages, source, model output or secrets. Never put keys in client props, exported reports or URLs. Review application and hosting logs before production use.
+- Treat source and model output as text. No evaluator, compiler, shell, HTML rendering or model tools are wired to this flow. Prompt separation reduces instruction injection risk but cannot guarantee that suggestions are correct.
+- The browser retains up to 20 submitted reviews plus demo fixtures in session storage. A quota failure shows a warning and leaves current state in memory. Reset clears submissions and restores examples. Theme selection uses local storage. Google’s own processing and retention terms apply separately.
 
-No provider SDK, webhook, credential exchange or remote inference runs in this version.
+## Future boundaries
+
+Real authentication, persistent storage, GitHub synchronization, Pinecone and retrieval remain outside Day 2. Before making the service public, derive identity and workspace membership on the server, apply tenant-scoped authorization and quotas, and define source consent and retention rules. Keep the demo engine independent.

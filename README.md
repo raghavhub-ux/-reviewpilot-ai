@@ -1,44 +1,60 @@
 # ReviewPilot AI
 
-A frontend prototype for code review. Try a sample pull request, edit its code in Monaco, run local checks, and explore a report in History or Analytics. Day 1 runs entirely in demo mode.
+Review one source file with Google Gemini or explore a local demo. The Day 1 Next.js workspace, themes, Monaco editor, dashboard, history, Recharts analytics and sample pull requests are preserved.
 
-## Run locally
+## Local setup
 
-Install Node.js 22 LTS or 24 LTS and npm. From the checkout, run
+Install Node.js 24 LTS and npm. The SDK requires Node.js 22 or newer. From a new parent directory run
 
 ```sh
+git clone https://github.com/raghavhub-ux/-reviewpilot-ai.git reviewpilot-ai
+cd reviewpilot-ai
 npm ci
+cp .env.example .env.local
+```
+
+On PowerShell use `Copy-Item .env.example .env.local` for the copy step. In an existing checkout, keep your current `.env.local` and update only the settings below. Monaco workers and fonts are served locally. If installation scripts were disabled, run `node scripts/monaco.mjs`.
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Server-only [Google AI Studio key](https://aistudio.google.com/apikey). Leave blank for demo mode. |
+| `GEMINI_MODEL` | Optional Gemini model ID. Defaults to `gemini-3.1-flash-lite`. Choose a [supported text model](https://ai.google.dev/gemini-api/docs/models) with JSON Schema support. |
+
+Enter the key in `.env.local` using a text editor. Never commit the file or use a `NEXT_PUBLIC_` key. Restart the Next.js server after changing these values.
+
+```sh
 npm run dev
 ```
 
-Visit [localhost:3000](http://localhost:3000). No environment variables are required. Installation copies Monaco and its workers from the locked npm dependency to `public/monaco`. If npm install scripts were disabled, run `node scripts/monaco.mjs` before starting or building. Fonts are bundled locally.
+Open [the editor](http://localhost:3000/editor). For a production run, stop the development server and run `npm run build` followed by `npm start`.
 
-## Walkthrough
+## Review a file
 
-1. Select **View demo** or visit [Dashboard](http://localhost:3000/dashboard).
-2. Open **Pull requests**, then **Review change** on the authentication sample.
-3. Click **Run review**. Expand the findings or export the text summary.
-4. Choose **Edit code**, remove the debug output, and rerun. Compare both reports in **Review history**.
-5. Try the 30-day range and repository filter in **Analytics**. **Settings** resets the demo data.
+1. Choose Python, JavaScript, Java, C, C++, TypeScript, Go or Rust. Paste code, or use **Load example**. Remove credentials, private data and any code you lack permission to share.
+2. With a configured key, select **Gemini AI** and click **Analyze Code**. The server sends only the code and language as user data to Google. Usage can incur charges and is subject to [Google’s data terms](https://ai.google.dev/gemini-api/terms). A configured key is verified on submission.
+3. Review the summary, score, complexity estimates, severity filters and highlighted lines. Copy the proposed source or select **Compare changes** for a Monaco diff. Export downloads a plain-text report including the suggested code.
+4. Choose **Edit code** to revise the original. Each successful run creates its own history entry. Dashboard and Analytics show one review source at a time.
+5. For offline checks choose **Demo** and **Run review**. No code leaves the browser in this mode. Five illustrative pattern checks flag only their first matching line. Demo scores are synthetic. Errors from Gemini never become demo results.
 
-| Route | Function |
+## Routes
+
+| URL | Function |
 | --- | --- |
-| `/` | Product overview, expandable review, FAQ |
-| `/dashboard` | Activity, scores, severity, recent reports |
-| `/editor` | TypeScript, JavaScript, Python, Go, Java, Rust |
-| `/reviews/[id]` | Findings, line references, export and edit |
-| `/repositories` | Search, add, pause, resume and remove demo repositories |
-| `/pull-requests` | Sample changes from tracked repositories |
-| `/history` | Search by file or repository and filter by severity |
-| `/analytics` | Recharts activity and severity charts, scores by repository |
-| `/login`, `/signup` | Form validation and simulated entry |
-| `/settings` | Demo profile, theme, language, word wrap and reset |
+| `/` | Landing page, sample review and FAQ |
+| `/editor`, `/reviews/[id]` | Monaco input and report with severity filters |
+| `/history`, `/dashboard`, `/analytics` | Tab-local history, summary and trends |
+| `/repositories`, `/pull-requests` | Mock repository management and sample changes |
+| `/settings` | Local preferences and reset |
+| `/login`, `/signup` | Simulated forms only |
+| `/api/review` | GET availability and POST Gemini analysis |
 
-## Demo boundaries
+## Limits and privacy
 
-Use sample data only. No sign-in, external AI, GitHub access, vector search or database is active. The forms discard credentials. Session storage holds the workspace and up to 20 submitted snippets in addition to sample reports. Closing the tab normally clears them. Restoring a browser session can restore them. Use **Reset demo** to remove submitted snippets. Theme selection uses local storage. Unsaved editor changes are lost when leaving the editor.
-
-Reviews accept at most 50,000 characters and 2,000 lines. Each of five illustrative pattern checks reports at most its first matching line. The score starts at 100 and subtracts 10, 6 or 2 points for high, medium or low severity. False positives and missed issues are expected. Do not rely on this for security decisions.
+- The app does not execute submitted or generated code. Gemini can miss issues or propose incorrect fixes. Inspect and test the output yourself.
+- Input is limited to 50,000 UTF-16 units and 2,000 lines. Large outputs can exceed the model budget. Reduce the input if an incomplete review is reported.
+- Source and reports are stored in this tab’s session storage, up to 20 submissions plus examples, subject to browser quota. Closing the tab normally clears them, but session restore may recover them. Use **Settings → Reset workspace** to clear them explicitly. Unsaved editor changes are lost on navigation. Theme uses local storage.
+- There is no real authentication. Anyone who can reach the server can spend its Gemini quota. Keep a keyed deployment private. The shared 12-attempt rolling minute limit per process is a basic safeguard. Public deployment needs user authorization, distributed limits and provider spend controls.
+- A rejected key or model requires a server configuration change. For quota errors wait and check the provider’s plan. Cancelling stops local waiting and may not stop provider billing.
 
 ## Verification
 
@@ -48,9 +64,8 @@ npm run typecheck
 npm run build
 npx playwright install chromium
 npm test
-npm start
 ```
 
-Tests run against the production build on port 3200. To use an installed Chromium, set `CHROMIUM_PATH` to its executable instead of downloading a browser. The production server defaults to port 3000.
+The default tests use mocked Gemini HTTP responses and a production browser server on port 3200 with credentials disabled. Set `CHROMIUM_PATH` to use a locally installed Chromium instead of downloading one. Run `npm run test:api` for Node tests alone. With a real key, `npm run test:live` submits up to six small synthetic examples through the route handler and stops at the first error. It skips when no key is available.
 
-See [architecture](ARCHITECTURE.md) for module boundaries and [development log](DEVELOPMENT_LOG.md) for decisions and next steps.
+Read [Architecture](ARCHITECTURE.md), [Day 2 learning notes](DAY_2_LEARNING.md) and the [Development log](DEVELOPMENT_LOG.md).
