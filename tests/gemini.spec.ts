@@ -1,0 +1,143 @@
+import { test, expect } from "@playwright/test";
+import { samples, sampleAnalysis } from "./api/fixtures";
+
+for (const sample of samples)
+  test(
+    "analyze " + sample.language + " through the editor",
+    async ({ page, context }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      let submitted: unknown;
+      const analysis = sampleAnalysis(sample.code);
+      const report = {
+        source: "gemini",
+        model: "gemini-test",
+        ...analysis,
+        findings: [
+          ...analysis.findings,
+          {
+            ...analysis.findings[0],
+            severity: "Critical",
+            line: null,
+            title: "Example file-wide finding",
+          },
+        ],
+      };
+      await page.route("**/api/review", async (route) => {
+        if (route.request().method() === "GET")
+          return route.fulfill({ json: { available: true } });
+        submitted = route.request().postDataJSON();
+        await route.fulfill({ json: report });
+      });
+      await page.goto("/editor");
+      await page
+        .getByLabel("Language", { exact: true })
+        .selectOption(sample.language);
+      const lines = page.locator(".monaco-editor .view-lines").first();
+      await lines.click();
+      await page.keyboard.press("Control+a");
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.evaluate(
+        (code) => navigator.clipboard.writeText(code),
+        sample.code,
+      );
+      await page.keyboard.press("Control+v");
+      await expect(
+        page.getByText(sample.code.length + " characters", { exact: false }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Analyze Code" }).click();
+      await expect(page.getByText(analysis.summary)).toBeVisible();
+      expect(submitted).toEqual(sample);
+      await expect(page.getByText("Gemini AI · gemini-test")).toBeVisible();
+      await expect(page.getByText("O(1)", { exact: true })).toHaveCount(2);
+      await page.getByLabel("Issue severity").selectOption("Critical");
+      await expect(page.getByText("Incorrect operator")).toHaveCount(0);
+      await expect(page.getByText(/File-wide ·/)).toBeVisible();
+      if (sample.language === "python") {
+        await page.getByLabel("Copy improved code").click();
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+          analysis.improvedCode,
+        );
+        await page.getByRole("button", { name: "Compare changes" }).click();
+        await expect(page.locator(".monaco-diff-editor")).toBeVisible();
+        await page.getByRole("button", { name: "Show improved" }).click();
+        await expect(page.locator(".monaco-diff-editor")).toHaveCount(0);
+        await page.getByRole("button", { name: "Compare changes" }).click();
+        await expect(page.locator(".monaco-diff-editor")).toBeVisible();
+        await page.setViewportSize({ width: 360, height: 800 });
+        await expect
+          .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+          .toBe(360);
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.getByRole("link", { name: "Dashboard" }).click();
+        await expect(page.getByLabel("Review source")).toHaveValue("gemini");
+        await expect(page.getByText("62/100")).toBeVisible();
+        await expect(page.getByText("Demo · acme/web")).toHaveCount(0);
+      }
+      expect(errors).toEqual([]);
+    },
+  );
+test("failed and cancelled analysis stays in the editor and never creates a demo result", async ({
+  page,
+}) => {
+  let count = 0;
+  await page.route("**/api/review", async (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: { available: true } });
+    count++;
+    if (count === 1)
+      return route.fulfill({ status: 429, json: { error: "limited" } });
+    if (count === 2) return route.fulfill({ json: { score: 150 } });
+    if (count === 3)
+      return route.fulfill({ status: 503, json: { error: "credentials" } });
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fulfill({
+      json: {
+        source: "gemini",
+        model: "gemini-test",
+        ...sampleAnalysis("line one"),
+      },
+    });
+  });
+  await page.goto("/editor");
+  const button = page.getByRole("button", { name: "Analyze Code" });
+  for (const message of [
+    /limit reached/,
+    /invalid review/,
+    /rejected the server credentials/,
+  ]) {
+    await button.click();
+    await expect(page.getByText(message)).toBeVisible();
+    await expect(page).toHaveURL(/editor$/);
+  }
+  await button.click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(button).toBeEnabled();
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
+  await page.getByRole("button", { name: "Run review" }).click();
+  await expect(page.getByText("Demo review · Local checks")).toBeVisible();
+  await expect(page.getByText("Improved code")).toHaveCount(0);
+  expect(count).toEqual(4);
+});
+test("unconfigured server, invalid bodies and empty editor", async ({
+  request,
+  page,
+}) => {
+  expect(await (await request.get("/api/review")).json()).toEqual({
+    available: false,
+  });
+  expect(
+    (await request.post("/api/review", { data: samples[0] })).status(),
+  ).toBe(503);
+  expect(
+    (
+      await request.post("/api/review", {
+        data: { code: "", language: "python" },
+      })
+    ).status(),
+  ).toBe(400);
+  await page.goto("/editor");
+  await expect(page.getByText(/Configure GEMINI_API_KEY/)).toBeVisible();
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByRole("button", { name: "Run review" })).toBeDisabled();
+});
