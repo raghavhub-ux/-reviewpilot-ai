@@ -37,7 +37,7 @@ export const repos: Repo[] = [
   { name: sample.repo, language: "typescript", enabled: true },
   { name: "acme/payments", language: "python", enabled: true },
   { name: "acme/web", language: "javascript", enabled: true },
-  { name: "acme/cli", language: "go", enabled: false },
+  { name: "acme/cli", language: "go", enabled: true },
 ];
 const sources: Snippet[] = [
   sample,
