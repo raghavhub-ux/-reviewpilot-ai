@@ -1,0 +1,173 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ChartNoAxesCombined,
+  CodeXml,
+  FolderGit2,
+  GitPullRequest,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  PanelLeft,
+  Settings2,
+  FlaskConical,
+} from "lucide-react";
+import { useDemo } from "@/demo/provider";
+import { cn } from "@/lib/utils";
+import { Brand, Mark } from "../brand";
+import { Button } from "../ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
+import { ThemeButton } from "../theme";
+
+const links = [
+  { href: "/dashboard", name: "Dashboard", icon: LayoutDashboard },
+  { href: "/editor", name: "Code editor", icon: CodeXml },
+  { href: "/repositories", name: "Repositories", icon: FolderGit2 },
+  { href: "/pull-requests", name: "Pull requests", icon: GitPullRequest },
+  { href: "/history", name: "Review history", icon: History },
+  { href: "/analytics", name: "Analytics", icon: ChartNoAxesCombined },
+  { href: "/settings", name: "Settings", icon: Settings2 },
+];
+function Sidebar({
+  mini = false,
+  close,
+}: {
+  mini?: boolean;
+  close?: () => void;
+}) {
+  const path = usePathname();
+  const { data } = useDemo();
+  return (
+    <div className="flex h-full flex-col p-3 overflow-y-auto">
+      <div className="h-12 px-2 flex items-center">
+        {mini ? (
+          <Link href="/" aria-label="Home">
+            <Mark />
+          </Link>
+        ) : (
+          <Brand />
+        )}
+      </div>
+      <nav className="flex-1 py-8 space-y-1">
+        {links.map(({ href, name, icon: Icon }) => {
+          const active =
+            path === href ||
+            (href === "/history" && path.startsWith("/reviews/"));
+          return (
+            <Link
+              key={href}
+              href={href}
+              title={name}
+              aria-label={name}
+              aria-current={active ? "page" : undefined}
+              onClick={close}
+              className={cn(
+                "flex px-3 py-3 gap-3 items-center text-sm rounded-lg font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
+                active &&
+                  "text-primary bg-primary/10 hover:bg-primary/15 hover:text-primary",
+                mini && "justify-center",
+              )}
+            >
+              <Icon size={18} />
+              {!mini && name}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="flex items-center border-t pt-4 gap-2 px-1">
+        {!mini && (
+          <Link
+            href="/settings"
+            onClick={close}
+            className="flex items-center gap-2 min-w-0 flex-1"
+          >
+            <span className="rounded-full bg-primary/15 text-primary text-sm font-semibold size-9 grid place-items-center shrink-0">
+              {data.name.slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium truncate">{data.name}</p>
+              <p className="muted text-xs">Demo workspace</p>
+            </div>
+          </Link>
+        )}
+        <Button asChild size="icon" variant="ghost">
+          <Link href="/" title="Exit demo" aria-label="Exit demo">
+            <LogOut />
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+export function Shell({ children }: { children: React.ReactNode }) {
+  const [mini, setMini] = useState(false);
+  const [open, setOpen] = useState(false);
+  const path = usePathname();
+  return (
+    <div className="min-h-dvh flex">
+      <aside
+        className={cn(
+          "hidden lg:block border-r bg-card sticky top-0 h-dvh shrink-0 transition-[width]",
+          mini ? "w-[72px]" : "w-60",
+        )}
+      >
+        <Sidebar mini={mini} />
+      </aside>
+      <div className="flex-1 min-w-0">
+        <header className="h-16 px-4 md:px-8 flex items-center gap-2 border-b bg-card">
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button
+                aria-label="Open navigation"
+                variant="ghost"
+                size="icon"
+                className="lg:hidden"
+              >
+                <Menu />
+              </Button>
+            </DialogTrigger>
+            <DialogContent
+              aria-describedby={undefined}
+              className="top-0 left-0 translate-x-0 translate-y-0 h-dvh w-68 rounded-none p-0 bg-card"
+            >
+              <DialogTitle className="sr-only">Navigation</DialogTitle>
+              <Sidebar close={() => setOpen(false)} />
+            </DialogContent>
+          </Dialog>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="hidden lg:inline-flex"
+            aria-label="Toggle sidebar"
+            onClick={() => setMini(!mini)}
+          >
+            <PanelLeft />
+          </Button>
+          <span className="muted hidden sm:block">
+            Workspace /{" "}
+            {links.find((l) => l.href === path)?.name ?? "Review results"}
+          </span>
+          <span className="inline-flex items-center gap-2 rounded-md px-2.5 h-7 text-xs font-medium text-warning bg-warning/10 ml-auto">
+            <FlaskConical size={14} />
+            Demo mode · Mock data
+          </span>
+          <ThemeButton />
+        </header>
+        <main
+          key={path}
+          className="enter p-4 pt-7 md:p-8 xl:p-10 max-w-[1480px] mx-auto space-y-6"
+        >
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
