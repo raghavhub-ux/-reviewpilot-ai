@@ -2,7 +2,9 @@
 import Editor, { loader } from "@monaco-editor/react";
 import { useTheme } from "next-themes";
 import type { Language } from "@/lib/models";
-loader.config({ paths: { vs: "/monaco/vs" } });
+loader.config({
+  paths: { vs: new URL("/monaco/vs", window.location.origin).href },
+});
 export default function Monaco({
   value,
   language,
