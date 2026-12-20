@@ -1,3 +1,4 @@
+import { rawBody } from "../http";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { Problem } from "./github";
@@ -10,21 +11,10 @@ export function signed(raw: Buffer, signature: string | null, key: string) {
   );
 }
 export async function readBytes(req: Request, max: number) {
-  const reader = req.body?.getReader();
-  if (!reader) throw new Problem("Missing request.");
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > max) {
-      void reader.cancel();
-      throw new Problem("Payload too large.", 413);
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks);
+  if (!req.body) throw new Problem("Missing request.");
+  const body = await rawBody(req, max);
+  if (!body) throw new Problem("Request too large or interrupted.", 413);
+  return body;
 }
 const id = z.int().positive();
 export function event(raw: Buffer, delivery: string | null) {

@@ -1,3 +1,4 @@
+import { rollingLimit, localRequest } from "@/services/http";
 import { after } from "next/server";
 import { z } from "zod";
 import { account } from "@/lib/supabase/server";
@@ -15,14 +16,10 @@ type Repo = Installation & { rag_pr_enabled: boolean };
 const headers = { "Cache-Control": "private, no-store" };
 const send = (body: unknown, status = 200) =>
   Response.json(body, { status, headers });
-const calls = new Map<string, number[]>();
+const allow = rollingLimit();
 function reserve(key: string, limit: number) {
-  const cutoff = Date.now() - 60000;
-  for (const [k, t] of calls) if (t[t.length - 1] < cutoff) calls.delete(k);
-  const t = (calls.get(key) ?? []).filter((v) => v > cutoff);
-  if (t.length >= limit)
+  if (!allow(key, limit))
     throw new Problem("Too many requests. Retry in a minute.", 429);
-  calls.set(key, [...t, Date.now()]);
 }
 function fail(e: unknown) {
   if (e instanceof SyntaxError) return send({ error: "Invalid JSON." }, 400);
@@ -69,11 +66,11 @@ export async function GET(request: Request) {
     };
     const { data: repos } = await db
       .rpc("rag_status", { p_owner: user })
-      .returns<Status[]>()
       .throwOnError();
     const indexes = [];
     let counts: Record<string, { recordCount: number }> | undefined;
-    for (const r of repos) {
+    if (!Array.isArray(repos)) throw Error("Status unavailable");
+    for (const r of repos as Status[]) {
       const { latest, ready, pending } = r;
       let access = false,
         outdated = false;
@@ -138,8 +135,7 @@ const input = z.strictObject({
 export async function POST(req: Request) {
   try {
     if (
-      req.headers.get("origin") !==
-        new URL(process.env.REVIEWPILOT_URL || req.url).origin ||
+      !localRequest(req, true) ||
       req.headers.get("content-type")?.split(";")[0] !== "application/json"
     )
       return send({ error: "Same-origin JSON required." }, 403);

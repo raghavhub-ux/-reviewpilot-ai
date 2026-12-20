@@ -35,7 +35,12 @@ export function vector(values: number[] | undefined, dim: number) {
     );
   return values;
 }
-export async function embed(c: Config, texts: string[], charge: Charge = free) {
+export async function embed(
+  c: Config,
+  texts: string[],
+  charge: Charge = free,
+  signal?: AbortSignal,
+) {
   const ai = new GoogleGenAI({
     apiKey: c.GEMINI_API_KEY,
     vertexai: false,
@@ -54,7 +59,9 @@ export async function embed(c: Config, texts: string[], charge: Charge = free) {
         contents: batch.map((text) => ({ role: "user", parts: [{ text }] })),
         config: {
           outputDimensionality: c.EMBEDDING_DIMENSION,
-          abortSignal: AbortSignal.timeout(10000),
+          abortSignal: signal
+            ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
+            : AbortSignal.timeout(10000),
         },
       });
     });
@@ -69,7 +76,11 @@ export async function embed(c: Config, texts: string[], charge: Charge = free) {
   return out;
 }
 
-export function pinecone(c: Config, charge: Charge = free) {
+export function pinecone(
+  c: Config,
+  charge: Charge = free,
+  signal?: AbortSignal,
+) {
   const pc = new Pinecone({
     apiKey: c.PINECONE_API_KEY,
     maxRetries: 0,
@@ -79,7 +90,9 @@ export function pinecone(c: Config, charge: Charge = free) {
         ...init,
         redirect: "error",
         cache: "no-store",
-        signal: AbortSignal.timeout(10000),
+        signal: signal
+          ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
+          : AbortSignal.timeout(10000),
       });
     },
   });

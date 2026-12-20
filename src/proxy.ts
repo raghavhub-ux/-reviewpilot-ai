@@ -1,13 +1,18 @@
+import { databaseFetch } from "./lib/supabase/transport";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { config as settings } from "./lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
   const options = settings();
+  const hadSession = request.cookies
+    .getAll()
+    .some((c) => /^sb-.+-auth-token(?:\.\d+)?$/.test(c.name));
   const api = request.nextUrl.pathname.startsWith("/api/");
   let response = NextResponse.next({ request });
   if (options) {
     const client = createServerClient(options.url, options.key, {
+      global: { fetch: databaseFetch },
       cookieOptions: options.cookieOptions,
       cookies: {
         getAll: () => request.cookies.getAll(),
@@ -22,14 +27,18 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    const { data, error } = await client.auth.getClaims();
+    const { data, error } = await client.auth
+      .getClaims()
+      .catch(() => ({ data: null, error: true }));
     if (!error && data?.claims.sub) {
       response.headers.set("Cache-Control", "private, no-store");
       return response;
     }
   }
   if (api) return response; // Route handlers always verify the user themselves.
-  const login = NextResponse.redirect(new URL("/login", request.url));
+  const login = NextResponse.redirect(
+    new URL(hadSession ? "/login?error=expired" : "/login", request.url),
+  );
   for (const cookie of response.cookies.getAll()) login.cookies.set(cookie);
   login.headers.set("Cache-Control", "private, no-store");
   return login;
