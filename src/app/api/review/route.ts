@@ -1,97 +1,14 @@
 import { account } from "@/lib/supabase/server";
-import { defaultModel, geminiEngine, ReviewFailure } from "@/services/gemini";
-import { exceedsLimit, requestSchema } from "@/lib/review-schema";
-import type { ReviewError } from "@/lib/review-errors";
-
+import { reviewHandlers } from "@/services/review-handler";
 export const runtime = "nodejs";
 export const maxDuration = 75;
-const headers = { "Cache-Control": "no-store" };
-const maxBytes = 310000; // Includes JSON escaping for 50,000 UTF-16 code units.
-function fail(error: ReviewError, status: number) {
-  return Response.json(
-    { error },
-    {
-      status,
-      headers: status === 429 ? { ...headers, "Retry-After": "60" } : headers,
-    },
-  );
-}
-async function readInput(request: Request) {
-  if (Number(request.headers.get("content-length")) > maxBytes)
-    throw new ReviewFailure("too_large", 413);
-  const reader = request.body?.getReader();
-  if (!reader) throw new ReviewFailure("invalid", 400);
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let size = 0,
-    body = "";
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > maxBytes) {
-        void reader.cancel().catch(() => {});
-        throw new ReviewFailure("too_large", 413);
-      }
-      body += decoder.decode(value, { stream: true });
-    }
-    const json = JSON.parse(body + decoder.decode());
-    if (typeof json?.code === "string" && exceedsLimit(json.code))
-      throw new ReviewFailure("too_large", 413);
-    return requestSchema.parse(json);
-  } catch (error) {
-    if (error instanceof ReviewFailure) throw error;
-    throw new ReviewFailure("invalid", 400);
-  } finally {
-    reader.releaseLock();
-  }
-}
-
-// Shared process budget while accounts and a distributed limiter are unavailable.
-const starts: number[] = [];
-function reserve() {
-  const now = Date.now();
-  while (starts.length && starts[0] <= now - 60000) starts.shift();
-  if (starts.length >= 12) return false;
-  starts.push(now);
-  return true;
-}
-export async function GET() {
-  if (!(await account())) return fail("unauthorized", 401);
-  return Response.json(
-    { available: Boolean(process.env.GEMINI_API_KEY?.trim()) },
-    { headers },
-  );
-}
-export async function POST(request: Request) {
-  try {
-    const origin = request.headers.get("origin");
-    const host = request.headers.get("host") ?? new URL(request.url).host;
-    if (
-      request.headers.get("sec-fetch-site") === "cross-site" ||
-      (origin && origin !== "https://" + host && origin !== "http://" + host)
-    )
-      return fail("forbidden", 403);
-    if (
-      request.headers
-        .get("content-type")
-        ?.split(";")[0]
-        .trim()
-        .toLowerCase() !== "application/json"
-    )
-      return fail("unsupported", 415);
-    const session = await account();
-    if (!session) return fail("unauthorized", 401);
-    const input = await readInput(request);
-    const key = process.env.GEMINI_API_KEY?.trim();
-    if (!key) return fail("unavailable", 503);
-    const model = process.env.GEMINI_MODEL?.trim() || defaultModel;
-    if (!/^gemini-[a-z0-9.-]{1,90}$/.test(model)) return fail("model", 503);
-    if (!reserve()) return fail("limited", 429);
-    const result = await geminiEngine(key, model).review(input, request.signal);
-    return Response.json({ ...result, source: "gemini", model }, { headers });
-  } catch (error) {
-    if (error instanceof ReviewFailure) return fail(error.code, error.status);
-    return fail("upstream", 502);
-  }
-}
+export const { GET, POST } = reviewHandlers(async () => {
+  const session = await account();
+  if (!session) return null;
+  return async (payload) => {
+    const { data, error } = await session.db
+      .rpc("save_review", { payload })
+      .single<{ id: string; created_at: string }>();
+    return error ? null : data;
+  };
+});

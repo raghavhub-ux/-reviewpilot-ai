@@ -10,8 +10,22 @@ export function exceedsLimit(code: string) {
 }
 
 export const requestSchema = z.strictObject({
+  file: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .regex(/^[^\p{Cc}]+$/u),
   language: z.enum(Object.keys(languages) as [Language, ...Language[]]),
-  code: z.string().refine((code) => !!code.trim() && !exceedsLimit(code)),
+  code: z
+    .string()
+    .refine(
+      (code) =>
+        !!code.trim() &&
+        !code.includes("\0") &&
+        code.isWellFormed() &&
+        !exceedsLimit(code),
+    ),
 });
 const text = (limit: number) =>
   z
@@ -40,6 +54,8 @@ export function analysisSchema(lines: number) {
 }
 export function responseSchema(lines: number) {
   return analysisSchema(lines).extend({
+    id: z.uuid(),
+    created: z.number().int().positive(),
     source: z.literal("gemini"),
     model: z.string().min(1).max(100),
   });

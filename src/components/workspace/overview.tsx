@@ -42,7 +42,9 @@ function average(items: Report[]) {
 export function Overview({ analytics = false }: { analytics?: boolean }) {
   const { data, base } = useDemo();
   const [source, setSource] = useState(
-    data.reports.some((r) => r.source === "gemini") ? "gemini" : "demo",
+    !base || data.reports.some((r) => r.source === "gemini")
+      ? "gemini"
+      : "demo",
   );
   const reports = data.reports.filter((r) => r.source === source);
   const [days, setDays] = useState(7);
@@ -85,9 +87,11 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
     { name: "Issues found", value: issues.length, icon: ShieldAlert },
     { name: "Avg. score", value: average(items), icon: Gauge },
     {
-      name: "Repos reviewed",
-      value: new Set(items.map((r) => r.repo).filter((r) => r !== "Playground"))
-        .size,
+      name: base ? "Repos reviewed" : "Languages",
+      value: !base
+        ? new Set(items.map((r) => r.language)).size
+        : new Set(items.map((r) => r.repo).filter((r) => r !== "Playground"))
+            .size,
       icon: FolderGit2,
     },
   ];
@@ -102,18 +106,20 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
         }
       >
         <div className="flex flex-wrap gap-2">
-          <select
-            aria-label="Review source"
-            className="control"
-            value={source}
-            onChange={(e) => {
-              setSource(e.target.value);
-              setRepo("");
-            }}
-          >
-            <option value="demo">Demo data</option>
-            <option value="gemini">Gemini AI</option>
-          </select>
+          {base && (
+            <select
+              aria-label="Review source"
+              className="control"
+              value={source}
+              onChange={(e) => {
+                setSource(e.target.value);
+                setRepo("");
+              }}
+            >
+              <option value="demo">Demo data</option>
+              <option value="gemini">Gemini AI</option>
+            </select>
+          )}
           {analytics && (
             <select
               aria-label="Repository"
