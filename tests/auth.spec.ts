@@ -5,6 +5,7 @@ test("guard private pages, login, refresh, profile and sign out", async ({
 }) => {
   for (const path of [
     "/dashboard",
+    "/repositories",
     "/editor",
     "/reviews/x",
     "/settings",

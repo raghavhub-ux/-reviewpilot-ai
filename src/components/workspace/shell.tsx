@@ -62,10 +62,7 @@ function Sidebar({
       </div>
       <nav className="flex-1 py-8 space-y-1">
         {links
-          .filter(
-            (l) =>
-              base || !["/repositories", "/pull-requests"].includes(l.href),
-          )
+          .filter((l) => base || l.href !== "/pull-requests")
           .map(({ href, name, icon: Icon }) => {
             const active =
               path === base + href ||

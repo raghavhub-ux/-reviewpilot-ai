@@ -2,6 +2,10 @@
 
 Review one source file with Google Gemini or explore a local demo. The Day 1 Next.js workspace, themes, Monaco editor, dashboard, history, Recharts analytics and sample pull requests are preserved.
 
+## Day 4 · GitHub file reviews
+
+After account setup, open [Repositories](http://localhost:3000/repositories). Sign in with GitHub, select a repository and browse its default branch. Open one source file, remove any secrets and click **Analyze Code** to save a Gemini review. See [Day 4 setup and verification](DAY_4_GITHUB.md).
+
 ## Day 3 account setup
 
 Start with [the Supabase setup checklist](SUPABASE_SETUP.md). Apply `supabase/migrations/001_workspace.sql` once, enable email confirmation, register the callback URLs and configure GitHub OAuth. Keep your local Gemini settings. The [learning guide](DAY_3_LEARNING.md) traces a review and includes 20 interview questions.
@@ -49,6 +53,7 @@ Sign in at [/login](http://localhost:3000/login) and open [the editor](http://lo
 | `/` | Landing page, sample review and FAQ |
 | `/editor`, `/reviews/[id]` | Monaco input and report with severity filters |
 | `/history`, `/dashboard`, `/analytics` | Account history, summary and trends |
+| `/repositories`, `/api/github` | Signed-in GitHub repository browser and read-only server API |
 | `/demo/repositories`, `/demo/pull-requests` | Mock repository management and sample changes |
 | `/settings` | Display name and persistent editor preferences |
 | `/login`, `/signup` | Email and GitHub authentication |
