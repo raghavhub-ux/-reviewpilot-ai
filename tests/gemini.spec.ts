@@ -85,6 +85,11 @@ test("failed and cancelled analysis stays in the editor and never creates a demo
   page,
 }) => {
   let count = 0;
+  // Keep the final response in flight until the browser actually clicks Cancel.
+  let release!: () => void;
+  const cancelled = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route("**/api/review", async (route) => {
     if (route.request().method() === "GET")
       return route.fulfill({ json: { available: true } });
@@ -94,7 +99,7 @@ test("failed and cancelled analysis stays in the editor and never creates a demo
     if (count === 2) return route.fulfill({ json: { score: 150 } });
     if (count === 3)
       return route.fulfill({ status: 503, json: { error: "credentials" } });
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await cancelled;
     await route.fulfill({
       json: {
         source: "gemini",
@@ -116,7 +121,9 @@ test("failed and cancelled analysis stays in the editor and never creates a demo
     await expect(page).toHaveURL(/editor$/);
   }
   await button.click();
+  await expect.poll(() => count).toBe(4);
   await page.getByRole("button", { name: "Cancel" }).click();
+  release();
   await expect(button).toBeEnabled();
   await page.getByRole("link", { name: "Open local demo" }).click();
   await page.getByRole("button", { name: "Run review" }).click();
