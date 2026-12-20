@@ -2,6 +2,10 @@
 
 Review individual files and GitHub pull requests with Gemini, or explore a local demo. The Day 1 Next.js workspace, themes, Monaco editor, dashboard, history, Recharts analytics and sample pull requests are preserved.
 
+## Days 7 and 8
+
+[Analytics](DAY_7_ANALYTICS.md) compares saved file and PR reviews, shows recurring findings, and offers printable reports and optional Gemini recommendations. [Billing](DAY_8_BILLING.md) adds monthly usage limits, Stripe sandbox checkout and a customer portal. Billing defaults to disabled. Read the setup guide before applying migration 004.
+
 ## Day 6 · Repository context
 
 [Set up Pinecone and Gemini embeddings](DAY_6_SETUP.md) after Day 5. Apply migration 003 once in a test project and configure the separate RAG worker. Index a personal GitHub App repository explicitly under [Repository context](http://localhost:3000/repositories/context). Opt in per editor review or separately for PRs with a matching base. Saved reports show selected excerpts, finding titles and commit links. RAG defaults to disabled. See the [learning guide](DAY_6_LEARNING.md), [test evidence](DAY_6_TESTING.md) and [integration guide](DAY_6_INTEGRATION.md).
