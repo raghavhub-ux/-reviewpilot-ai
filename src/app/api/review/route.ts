@@ -1,3 +1,4 @@
+import { account } from "@/lib/supabase/server";
 import { defaultModel, geminiEngine, ReviewFailure } from "@/services/gemini";
 import { exceedsLimit, requestSchema } from "@/lib/review-schema";
 import type { ReviewError } from "@/lib/review-errors";
@@ -55,7 +56,8 @@ function reserve() {
   starts.push(now);
   return true;
 }
-export function GET() {
+export async function GET() {
+  if (!(await account())) return fail("unauthorized", 401);
   return Response.json(
     { available: Boolean(process.env.GEMINI_API_KEY?.trim()) },
     { headers },
@@ -78,6 +80,8 @@ export async function POST(request: Request) {
         .toLowerCase() !== "application/json"
     )
       return fail("unsupported", 415);
+    const session = await account();
+    if (!session) return fail("unauthorized", 401);
     const input = await readInput(request);
     const key = process.env.GEMINI_API_KEY?.trim();
     if (!key) return fail("unavailable", 503);

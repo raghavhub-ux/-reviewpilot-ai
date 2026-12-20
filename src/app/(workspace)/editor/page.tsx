@@ -32,7 +32,7 @@ const Monaco = dynamic(() => import("@/components/workspace/monaco"), {
   loading: () => <p className="p-8 muted">Loading editor…</p>,
 });
 function Playground() {
-  const { data, update } = useDemo();
+  const { data, update, base } = useDemo();
   const params = useSearchParams();
   const router = useRouter();
   const repo = data.repositories.find((r) => r.name === params.get("repo"));
@@ -131,7 +131,7 @@ function Playground() {
         (r, i) => i < 20 || r.id.startsWith("demo-"),
       ),
     });
-    router.push("/reviews/" + id);
+    router.push(base + "/reviews/" + id);
   }
   return (
     <>

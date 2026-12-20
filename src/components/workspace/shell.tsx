@@ -1,4 +1,5 @@
 "use client";
+import { browser } from "@/lib/supabase/browser";
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -45,7 +46,9 @@ function Sidebar({
   close?: () => void;
 }) {
   const path = usePathname();
-  const { data } = useDemo();
+  const { data, base, userId } = useDemo();
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
   return (
     <div className="flex h-full flex-col p-3 overflow-y-auto">
       <div className="h-12 px-2 flex items-center">
@@ -58,35 +61,40 @@ function Sidebar({
         )}
       </div>
       <nav className="flex-1 py-8 space-y-1">
-        {links.map(({ href, name, icon: Icon }) => {
-          const active =
-            path === href ||
-            (href === "/history" && path.startsWith("/reviews/"));
-          return (
-            <Link
-              key={href}
-              href={href}
-              title={name}
-              aria-label={name}
-              aria-current={active ? "page" : undefined}
-              onClick={close}
-              className={cn(
-                "flex px-3 py-3 gap-3 items-center text-sm rounded-lg font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
-                active &&
-                  "text-primary bg-primary/10 hover:bg-primary/15 hover:text-primary",
-                mini && "justify-center",
-              )}
-            >
-              <Icon size={18} />
-              {!mini && name}
-            </Link>
-          );
-        })}
+        {links
+          .filter(
+            (l) =>
+              base || !["/repositories", "/pull-requests"].includes(l.href),
+          )
+          .map(({ href, name, icon: Icon }) => {
+            const active =
+              path === base + href ||
+              (href === "/history" && path.startsWith(base + "/reviews/"));
+            return (
+              <Link
+                key={href}
+                href={base + href}
+                title={name}
+                aria-label={name}
+                aria-current={active ? "page" : undefined}
+                onClick={close}
+                className={cn(
+                  "flex px-3 py-3 gap-3 items-center text-sm rounded-lg font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
+                  active &&
+                    "text-primary bg-primary/10 hover:bg-primary/15 hover:text-primary",
+                  mini && "justify-center",
+                )}
+              >
+                <Icon size={18} />
+                {!mini && name}
+              </Link>
+            );
+          })}
       </nav>
       <div className="flex items-center border-t pt-4 gap-2 px-1">
         {!mini && (
           <Link
-            href="/settings"
+            href={base + "/settings"}
             onClick={close}
             className="flex items-center gap-2 min-w-0 flex-1"
           >
@@ -95,15 +103,43 @@ function Sidebar({
             </span>
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{data.name}</p>
-              <p className="muted text-xs">Local workspace</p>
+              <p className="muted text-xs">
+                {userId ? "My account" : "Local workspace"}
+              </p>
             </div>
           </Link>
         )}
-        <Button asChild size="icon" variant="ghost">
-          <Link href="/" title="Exit workspace" aria-label="Exit workspace">
+        {userId ? (
+          <Button
+            title="Log out"
+            aria-label="Log out"
+            size="icon"
+            variant="ghost"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                const { error } = await browser().auth.signOut({
+                  scope: "local",
+                });
+                if (error) throw error;
+                location.replace("/login");
+              } catch {
+                setError(true);
+                setBusy(false);
+              }
+            }}
+          >
             <LogOut />
-          </Link>
-        </Button>
+          </Button>
+        ) : (
+          <Button asChild size="icon" variant="ghost">
+            <Link href="/" title="Exit workspace" aria-label="Exit workspace">
+              <LogOut />
+            </Link>
+          </Button>
+        )}
+        {error && <p role="alert">Logout failed. Retry.</p>}
       </div>
     </div>
   );
@@ -112,7 +148,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [mini, setMini] = useState(false);
   const [open, setOpen] = useState(false);
   const path = usePathname();
-  const mock = path === "/repositories" || path === "/pull-requests";
+  const { base } = useDemo();
+  const mock = !!base;
   return (
     <div className="min-h-dvh flex">
       <aside
@@ -155,7 +192,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Button>
           <span className="muted hidden sm:block">
             Workspace /{" "}
-            {links.find((l) => l.href === path)?.name ?? "Review results"}
+            {links.find((l) => base + l.href === path)?.name ??
+              "Review results"}
           </span>
           <span
             className={cn(
@@ -172,7 +210,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             ) : (
               <>
                 <HardDrive size={14} />
-                Tab storage
+                Signed in
               </>
             )}
           </span>

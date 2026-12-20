@@ -7,17 +7,17 @@ import { Heading } from "@/components/workspace/common";
 import { ReviewDetail } from "@/components/workspace/review-detail";
 import { Button } from "@/components/ui/button";
 export default function Result() {
-  const { data } = useDemo();
+  const { data, base } = useDemo();
   const { id } = useParams();
   const report = data.reports.find((r) => r.id === id);
   if (!report)
     return (
       <Heading
         title="Review unavailable"
-        description="This result is no longer in this browser session."
+        description="This review was deleted or is unavailable in this workspace."
       >
         <Button asChild>
-          <Link href="/history">Review history</Link>
+          <Link href={base + "/history"}>Review history</Link>
         </Button>
       </Heading>
     );
@@ -75,7 +75,7 @@ export default function Result() {
             </a>
           </Button>
           <Button asChild>
-            <Link href={"/editor?review=" + report.id}>
+            <Link href={base + "/editor?review=" + report.id}>
               <CodeXml />
               Edit code
             </Link>

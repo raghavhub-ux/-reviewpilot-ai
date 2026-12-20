@@ -1,4 +1,5 @@
 "use client";
+import { browser } from "@/lib/supabase/browser";
 import {
   createContext,
   useContext,
@@ -42,6 +43,9 @@ function load(): Workspace {
 }
 const Demo = createContext<{
   data: Workspace;
+  base: string;
+  userId?: string;
+  email?: string;
   update: (patch: Partial<Workspace>) => void;
   reset: () => void;
 } | null>(null);
@@ -66,6 +70,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   return (
     <Demo.Provider
       value={{
+        base: "/demo",
         data,
         update: (patch) => setData((prev) => ({ ...prev, ...patch })),
         reset: () => setData(fresh()),
@@ -84,4 +89,45 @@ export function useDemo() {
   const context = useContext(Demo);
   if (!context) throw new Error("DemoProvider is missing");
   return context;
+}
+
+export function AccountProvider({
+  children,
+  userId,
+  email,
+}: {
+  children: React.ReactNode;
+  userId: string;
+  email: string;
+}) {
+  const [data, setData] = useState<Workspace>({
+    name: email || "Reviewer",
+    wrap: true,
+    language: "typescript",
+    reports: [],
+    repositories: [],
+  });
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = browser().auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || (session && session.user.id !== userId))
+        location.replace("/login");
+    });
+    return () => subscription.unsubscribe();
+  }, [userId]);
+  return (
+    <Demo.Provider
+      value={{
+        data,
+        userId,
+        email,
+        base: "",
+        update: (patch) => setData((old) => ({ ...old, ...patch })),
+        reset: () => {},
+      }}
+    >
+      {children}
+    </Demo.Provider>
+  );
 }

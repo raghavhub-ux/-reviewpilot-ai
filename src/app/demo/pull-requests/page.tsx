@@ -27,7 +27,7 @@ export default function PullRequests() {
         description="Open a sample change from a tracked repository."
       >
         <Button asChild variant="outline">
-          <Link href="/repositories">Manage repositories</Link>
+          <Link href="/demo/repositories">Manage repositories</Link>
         </Button>
       </Heading>
       <div className="flex gap-2 flex-wrap">
@@ -70,7 +70,7 @@ export default function PullRequests() {
               </span>
             </div>
             <Button asChild variant="outline">
-              <Link href={"/editor?pr=" + p.id}>Review change</Link>
+              <Link href={"/demo/editor?pr=" + p.id}>Review change</Link>
             </Button>
           </div>
         ))}

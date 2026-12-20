@@ -48,7 +48,7 @@ function ReviewPreview() {
             Review complete
           </span>
           <Button asChild variant="ghost" size="icon-sm">
-            <Link aria-label="Open full review" href="/reviews/demo-0">
+            <Link aria-label="Open full review" href="/demo/reviews/demo-0">
               <Maximize2 />
             </Link>
           </Button>
@@ -86,33 +86,33 @@ const features = [
     icon: ShieldCheck,
     title: "Actionable findings",
     text: "Jump from a flagged line to its severity, why it matters, and a suggested fix.",
-    url: "/reviews/demo-0",
+    url: "/demo/reviews/demo-0",
   },
   {
     icon: GitPullRequest,
     title: "Pull request reviews",
     text: "Browse sample branches and open the changed code directly in the editor.",
-    url: "/pull-requests",
+    url: "/demo/pull-requests",
   },
   {
     icon: ChartNoAxesCombined,
     title: "Quality trends",
     text: "Track review volume, scores, and issue severity across your repositories.",
-    url: "/analytics",
+    url: "/demo/analytics",
   },
 ];
 const questions = [
   [
     "Can I try ReviewPilot without an account?",
-    "Yes. Open the demo to explore the workspace, edit a sample, and run a review. The sign-up and login screens simulate access.",
+    "Yes. Open the demo to explore the workspace, edit a sample, and run a review. Sign in to save AI reviews.",
   ],
   [
     "Is the demo using AI?",
-    "The demo uses a small set of local pattern checks with illustrative scores. Choose Gemini AI in the editor for a real review when a server key is configured.",
+    "The demo uses a small set of local pattern checks with illustrative scores. Sign in for Gemini reviews when a server key is configured.",
   ],
   [
     "What happens to my code?",
-    "Demo checks run locally. Gemini reviews send code and language to Google. This tab stores your reports until you reset the workspace in Settings or close the tab. Remove secrets first.",
+    "Demo checks run locally. Gemini reviews send code and language to Google. Signed-in reviews and code are saved in your account until deleted. Demo checks stay in this tab. Remove secrets first.",
   ],
   [
     "Which languages can I edit?",
@@ -148,7 +148,7 @@ export default function Home() {
                 size="lg"
                 className="h-12 rounded-[10px] sm:text-[15px] sm:has-[>svg]:px-6 gap-3 font-semibold shadow-[0_0_28px_#3cebc126] hover:-translate-y-0.5"
               >
-                <Link href="/editor">
+                <Link href="/demo/editor">
                   Start reviewing <ArrowRight className="size-[18px]" />
                 </Link>
               </Button>
@@ -158,7 +158,7 @@ export default function Home() {
                 variant="outline"
                 className="h-12 rounded-[10px] sm:text-[15px] sm:has-[>svg]:px-6 gap-2.5 dark:bg-card/85 dark:border-white/20 hover:-translate-y-0.5"
               >
-                <Link href="/dashboard">
+                <Link href="/demo/dashboard">
                   <Play className="size-[15px]" />
                   View demo
                 </Link>
@@ -202,7 +202,7 @@ export default function Home() {
                 How it works
               </h2>
               <Button asChild className="mt-6">
-                <Link href="/editor">
+                <Link href="/demo/editor">
                   Try the editor
                   <ArrowRight />
                 </Link>
@@ -242,7 +242,7 @@ export default function Home() {
       </main>
       <footer className="flex items-center justify-between border-t p-6 sm:px-[8%]">
         <Brand />
-        <Link href="/dashboard" className="muted hover:text-primary">
+        <Link href="/demo/dashboard" className="muted hover:text-primary">
           Open demo →
         </Link>
       </footer>

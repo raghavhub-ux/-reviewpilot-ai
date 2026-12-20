@@ -1,3 +1,5 @@
+"use client";
+import { useDemo } from "@/demo/provider";
 import Link from "next/link";
 import { ArrowUpRight, FileCode2, Plus } from "lucide-react";
 import type { Report } from "@/lib/models";
@@ -24,9 +26,10 @@ export function Heading({
   );
 }
 export function NewReview() {
+  const { base } = useDemo();
   return (
     <Button asChild>
-      <Link href="/editor">
+      <Link href={base + "/editor"}>
         <Plus />
         New review
       </Link>
@@ -34,6 +37,7 @@ export function NewReview() {
   );
 }
 export function ReviewList({ items }: { items: Report[] }) {
+  const { base } = useDemo();
   if (!items.length)
     return <div className="muted py-10 text-center">No reviews found.</div>;
   return (
@@ -41,7 +45,7 @@ export function ReviewList({ items }: { items: Report[] }) {
       {items.map((r) => (
         <Link
           key={r.id}
-          href={"/reviews/" + r.id}
+          href={base + "/reviews/" + r.id}
           className="flex items-center gap-3 sm:gap-5 p-4 sm:px-6 hover:bg-muted/60 transition"
         >
           <FileCode2 size={18} className="text-primary hidden sm:block" />

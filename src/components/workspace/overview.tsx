@@ -40,7 +40,7 @@ function average(items: Report[]) {
     : "—";
 }
 export function Overview({ analytics = false }: { analytics?: boolean }) {
-  const { data } = useDemo();
+  const { data, base } = useDemo();
   const [source, setSource] = useState(
     data.reports.some((r) => r.source === "gemini") ? "gemini" : "demo",
   );
@@ -291,7 +291,7 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
           <div className="px-5 py-4 flex items-center justify-between border-b">
             <h2 className="font-semibold">Recent reviews</h2>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/history">
+              <Link href={base + "/history"}>
                 View all <ArrowRight />
               </Link>
             </Button>
