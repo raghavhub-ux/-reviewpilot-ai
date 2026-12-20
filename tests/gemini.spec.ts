@@ -59,9 +59,11 @@ for (const sample of samples)
       await expect(page.getByText(/File-wide ·/)).toBeVisible();
       if (sample.language === "python") {
         await page.getByLabel("Copy improved code").click();
-        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-          analysis.improvedCode,
+        // The Windows clipboard converts line endings to CRLF.
+        const copied = await page.evaluate(() =>
+          navigator.clipboard.readText(),
         );
+        expect(copied.replaceAll("\r\n", "\n")).toBe(analysis.improvedCode);
         await page.getByRole("button", { name: "Compare changes" }).click();
         await expect(page.locator(".monaco-diff-editor")).toBeVisible();
         await page.getByRole("button", { name: "Show improved" }).click();

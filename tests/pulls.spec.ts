@@ -68,7 +68,7 @@ test("mobile PR navigation and private comment preview with fixture data", async
     preview: { body: "Fixture summary", comments: [] },
   };
   const actions: string[] = [];
-  await page.route("**/api/github", (route) => {
+  await page.route("**/api/github/pr", (route) => {
     const action = route.request().postDataJSON().action;
     actions.push(action);
     return route.fulfill({ json: responses[action] ?? {} });

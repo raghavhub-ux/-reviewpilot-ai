@@ -5,7 +5,7 @@ export async function github<T>(
   body: object,
   signal?: AbortSignal,
 ): Promise<T> {
-  const r = await fetch("/api/github", {
+  const r = await fetch("/api/github/pr", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

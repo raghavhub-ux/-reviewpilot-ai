@@ -1,3 +1,4 @@
+import { rememberGitHub } from "./github-session";
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
@@ -8,7 +9,7 @@ export async function server() {
   const jar = await cookies();
   return createServerClient(options.url, options.key, {
     // Strip the OAuth provider credentials before Supabase SSR persists the session.
-    // Repository access exclusively uses server-side GitHub App installations.
+    // Only the read-only file browser uses the short-lived provider grant.
     global: {
       async fetch(input, init) {
         const response = await fetch(input, init);
@@ -22,6 +23,12 @@ export async function server() {
         )
           return response;
         const session = await response.json();
+        if (session.user?.id && session.provider_token)
+          await rememberGitHub(
+            session.user.id,
+            session.provider_token,
+            options!.cookieOptions.secure,
+          );
         delete session.provider_token;
         delete session.provider_refresh_token;
         return Response.json(session);

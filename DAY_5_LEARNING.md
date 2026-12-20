@@ -22,7 +22,7 @@ flowchart LR
   Browser -->|preview then explicit publish| Next
 ```
 
-The repo has two environments inside one app. Signed-in pages call real services. The /demo pages continue using sample data in the browser. A service failure in the signed-in workspace never produces a fake success.
+The Day 4 file browser uses a separate read-only OAuth grant cached in server memory for one hour. The PR flow uses App installation tokens. The repo has two environments inside one app. Signed-in pages call real services. The /demo pages continue using sample data in the browser. A service failure in the signed-in workspace never produces a fake success.
 
 ## Sign-in and repository access
 
@@ -101,7 +101,7 @@ Row Level Security (RLS) filters browser reads with auth.uid(). Users cannot dir
 
 ## Code reading order
 
-Start with [the PR list](src/app/%28workspace%29/pull-requests/page.tsx), then [the authenticated route](src/app/api/github/route.ts), [GitHub client](src/services/pr/github.ts), [webhook](src/app/api/github/webhook/route.ts), [SQL](supabase/migrations/002_pull_requests.sql), [worker](src/services/pr/jobs.ts), [patch parser](src/services/pr/patch.ts), [Gemini adapter](src/services/gemini.ts) and [preview formatter](src/services/pr/publish.ts). Run [the tests](tests/api/pulls.test.ts) and change a fixture line number to see validation fail.
+Start with [the PR list](src/app/%28workspace%29/pull-requests/page.tsx), then [the authenticated route](src/app/api/github/pr/route.ts), [GitHub client](src/services/pr/github.ts), [webhook](src/app/api/github/webhook/route.ts), [SQL](supabase/migrations/002_pull_requests.sql), [worker](src/services/pr/jobs.ts), [patch parser](src/services/pr/patch.ts), [Gemini adapter](src/services/gemini.ts) and [preview formatter](src/services/pr/publish.ts). Run [the tests](tests/api/pulls.test.ts) and change a fixture line number to see validation fail.
 
 ## 20 interview questions and answers
 

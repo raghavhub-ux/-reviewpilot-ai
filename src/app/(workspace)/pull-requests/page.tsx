@@ -30,7 +30,7 @@ function Dashboard() {
         description="Latest changes and AI reviews by repository."
       >
         <Button asChild variant="outline">
-          <Link href="/repositories">Manage repositories</Link>
+          <Link href="/repositories/automation">Manage repositories</Link>
         </Button>
       </Heading>
       {!data ? (

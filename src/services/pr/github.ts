@@ -1,7 +1,6 @@
 import "server-only";
 import { createSign } from "node:crypto";
 import type { Repository, Pull, Change } from "@/lib/pulls";
-import { languages } from "@/lib/models";
 import { safePath, sensitive } from "./patch";
 export class Problem extends Error {
   constructor(
@@ -247,43 +246,4 @@ export async function changes(git: Client, p: Pull): Promise<Change[]> {
         ? f.patch
         : "",
   }));
-}
-function sourceLanguage(path: string) {
-  const ext = path
-    .split(".")
-    .pop()
-    ?.replace(/^([jt]s)x$/, "$1");
-  return Object.entries(languages).find(([, value]) => value === ext)?.[0];
-}
-export async function browse(git: Client, path: string) {
-  const data = await git<
-    | { type: string; path: string }[]
-    | { type: string; content: string; size: number; encoding: string }
-  >(
-    "/contents" +
-      (path ? "/" + path.split("/").map(encodeURIComponent).join("/") : ""),
-  );
-  if (Array.isArray(data))
-    return {
-      entries: data
-        .filter(
-          (f) =>
-            f.type === "dir" ||
-            (f.type === "file" && sourceLanguage(f.path) && safePath(f.path)),
-        )
-        .map(({ type, path }) => ({ type, path })),
-    };
-  const language = sourceLanguage(path);
-  if (
-    !language ||
-    data.type !== "file" ||
-    !safePath(path) ||
-    data.size > 50000 ||
-    data.encoding !== "base64"
-  )
-    throw new Problem("Choose a supported source file up to 50 KB.");
-  const code = Buffer.from(data.content, "base64").toString();
-  if (sensitive(code) || code.includes("\0") || code.split("\n").length > 2000)
-    throw new Problem("Sensitive, binary or oversized file skipped.");
-  return { code, file: path.split("/").pop()!.slice(-80), language };
 }

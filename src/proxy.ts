@@ -40,6 +40,7 @@ export const config = {
     "/repositories/:path*",
     "/pull-requests/:path*",
     "/api/github",
+    "/api/github/pr",
     "/settings/:path*",
     "/editor/:path*",
     "/history/:path*",

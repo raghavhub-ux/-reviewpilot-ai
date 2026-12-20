@@ -6,6 +6,10 @@ Review individual files and GitHub pull requests with Gemini, or explore a local
 
 Follow [Day 5 setup](DAY_5_SETUP.md) after configuring Supabase below. Apply 002 once, set the additional server variables in .env.example and configure a GitHub App and scheduled worker. Sign in with GitHub to connect a personally owned repository. Automatic analysis is opt-in. Every publication requires manual action. See the [walkthrough and interview guide](DAY_5_LEARNING.md).
 
+## Day 4 · GitHub file reviews
+
+After account setup, open [Repositories](http://localhost:3000/repositories). Sign in with GitHub, select a repository and browse its default branch. Open one source file, remove any secrets and click **Analyze Code** to save a Gemini review. See [Day 4 setup and verification](DAY_4_GITHUB.md).
+
 ## Day 3 account setup
 
 Start with [the Supabase setup checklist](SUPABASE_SETUP.md). Apply `supabase/migrations/001_workspace.sql` once, enable email confirmation, register the callback URLs and configure GitHub OAuth. Keep your local Gemini settings. The [learning guide](DAY_3_LEARNING.md) traces a review and includes 20 interview questions.
@@ -53,8 +57,9 @@ Sign in at [/login](http://localhost:3000/login) and open [the editor](http://lo
 | `/` | Landing page, sample review and FAQ |
 | `/editor`, `/reviews/[id]` | Monaco input and report with severity filters |
 | `/history`, `/dashboard`, `/analytics` | Account history, summary and trends |
-| `/repositories`, `/pull-requests`, `/pull-requests/[repo]/[number]` | GitHub file import, changes, analysis and publication preview |
-| `/api/github`, `/api/github/webhook`, `/api/github/worker` | Authenticated actions, signed deliveries and scheduled retries |
+| `/repositories/automation`, `/pull-requests`, `/pull-requests/[repo]/[number]` | GitHub App settings, changes, analysis and publication preview |
+| `/api/github/pr`, `/api/github/webhook`, `/api/github/worker` | Authenticated actions, signed deliveries and scheduled retries |
+| `/repositories`, `/api/github` | Signed-in GitHub repository browser and read-only server API |
 | `/demo/repositories`, `/demo/pull-requests` | Mock repository management and sample changes |
 | `/settings` | Display name and persistent editor preferences |
 | `/login`, `/signup` | Email and GitHub authentication |
