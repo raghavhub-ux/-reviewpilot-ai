@@ -25,6 +25,7 @@ export default function Monaco({
       value={value}
       onChange={(v) => onChange(v ?? "")}
       language={language}
+      loading={<p role="status">Preparing code editor…</p>}
       beforeMount={(m) => {
         m.editor.defineTheme("pilot", {
           base: "vs-dark",
@@ -74,6 +75,7 @@ export function Comparison({
       height="clamp(320px,52vh,670px)"
       keepCurrentOriginalModel
       keepCurrentModifiedModel
+      loading={<p role="status">Preparing comparison…</p>}
       onMount={(editor) => {
         // The React wrapper otherwise disposes the models before the diff widget.
         const pair = editor.getModel();

@@ -1,7 +1,7 @@
 "use client";
-import { loadAccount } from "@/lib/supabase/history";
+import { loadAccount, loadReport } from "@/lib/supabase/history";
 import { useTheme } from "next-themes";
-import { browser } from "@/lib/supabase/browser";
+import { browser, signOut } from "@/lib/supabase/browser";
 import {
   createContext,
   useContext,
@@ -10,10 +10,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import { repos, seedHistory } from "./fixtures";
-import type { Report, Repo, Language } from "@/lib/models";
+import type { Report, Repo, Language, HistoryItem } from "@/lib/models";
 
 type Workspace = {
-  reports: Report[];
+  reports: HistoryItem[];
   repositories: Repo[];
   language: Language;
   name: string;
@@ -129,7 +129,13 @@ export function AccountProvider({
       if (event === "SIGNED_OUT" || (session && session.user.id !== userId))
         location.replace("/login");
     });
+    // Revalidate after a browser restores a private page from its back/forward cache.
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", restored);
     return () => {
+      window.removeEventListener("pageshow", restored);
       cancelled = true;
       subscription.unsubscribe();
     };
@@ -142,18 +148,22 @@ export function AccountProvider({
         <div className="panel h-64" />
       </main>
     );
-  if (state === "error")
+  if (state === "error" || state === "logout-error")
     return (
       <main className="panel m-8 p-6 space-y-5">
         <p role="alert">
-          Could not load your account. Check your connection and the database
-          migration.
+          {state === "logout-error"
+            ? "Logout failed. Check your connection and try again."
+            : "Could not load your account. Check your connection and try again."}
         </p>
         <button onClick={() => location.reload()}>Retry</button> ·{" "}
         <button
           onClick={async () => {
-            await browser().auth.signOut({ scope: "local" });
-            location.replace("/login");
+            try {
+              await signOut();
+            } catch {
+              setState("logout-error");
+            }
           }}
         >
           Log out
@@ -174,4 +184,34 @@ export function AccountProvider({
       {children}
     </Demo.Provider>
   );
+}
+
+// A fresh result can render directly. A saved result loads only on detail/edit.
+export function useSavedReport(id: string | null) {
+  const { userId, data } = useDemo();
+  const item = data.reports.find((r) => r.id === id);
+  const current = item && "code" in item ? item : undefined;
+  const [state, set] = useState<{
+    id: string;
+    userId: string;
+    report: Report | null;
+    failed?: boolean;
+  }>();
+  useEffect(() => {
+    if (!userId || !id || current || !item) return;
+    const c = new AbortController();
+    loadReport(userId, id, c.signal)
+      .then((report) => {
+        if (!c.signal.aborted) set({ id, userId, report });
+      })
+      .catch(() => {
+        if (!c.signal.aborted) set({ id, userId, report: null, failed: true });
+      });
+    return () => c.abort();
+  }, [id, userId, current, item]);
+  if (current || !userId || !id || !item)
+    return { report: current, loading: false, failed: false };
+  if (state?.id !== id || state.userId !== userId)
+    return { loading: true, report: undefined, failed: false };
+  return { ...state, loading: false };
 }
