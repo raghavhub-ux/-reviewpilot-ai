@@ -63,3 +63,12 @@ Started from corrected main d53aa765a7f565a6170ed776b453257c18306e7c with 17 com
 - These checks use simulated Auth and Gemini transports, plus embedded PostgreSQL with stubbed auth functions. Hosted Supabase, actual delivery, OAuth approval, live token renewal and live Gemini billing were not exercised. No hosted database changes or production deployment took place.
 
 Next, follow SUPABASE_SETUP.md, complete a two-account test and review the recovery and deletion cases before Day 4.
+
+# Day 6 · Repository-aware reviews
+
+Started in an independent worktree from day-5-pr-reviews commit 1bab050d4b6f358b849f18a86297c5af177bf521, which includes Day 4. Development stayed on feature/day6-pinecone-rag. Earlier migrations and webhook delivery handling were left intact.
+
+- Added opt-in GitHub App indexing with durable PostgreSQL jobs, file checkpoints, explicit quotas, incremental vector reuse and a cleanup queue. A successful refresh replaces the ready generation only after its record count is visible.
+- Integrated the official Pinecone and Google SDKs. Search requires a verified account, repository, revision and compatible embedding version. Optional context serves both file and PR reviews. Source IDs map to database-backed line ranges and commit links.
+- Added repository management and evidence previews. RAG stays disabled until the project owner completes [setup](DAY_6_SETUP.md). The [learning guide](DAY_6_LEARNING.md) covers the design and interview practice.
+- All requested local checks passed, including 37 Node tests and 21 Chromium tests. [Verification details](DAY_6_TESTING.md) distinguish mocked transports, local PostgreSQL and browser checks from outstanding live verification. No hosted migration, real repository indexing or deployment took place.

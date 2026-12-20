@@ -2,6 +2,10 @@
 
 Review individual files and GitHub pull requests with Gemini, or explore a local demo. The Day 1 Next.js workspace, themes, Monaco editor, dashboard, history, Recharts analytics and sample pull requests are preserved.
 
+## Day 6 · Repository context
+
+[Set up Pinecone and Gemini embeddings](DAY_6_SETUP.md) after Day 5. Apply migration 003 once in a test project and configure the separate RAG worker. Index a personal GitHub App repository explicitly under [Repository context](http://localhost:3000/repositories/context). Opt in per editor review or separately for PRs with a matching base. Saved reports show selected excerpts, finding titles and commit links. RAG defaults to disabled. See the [learning guide](DAY_6_LEARNING.md), [test evidence](DAY_6_TESTING.md) and [integration guide](DAY_6_INTEGRATION.md).
+
 ## Day 5 pull request reviews
 
 Follow [Day 5 setup](DAY_5_SETUP.md) after configuring Supabase below. Apply 002 once, set the additional server variables in .env.example and configure a GitHub App and scheduled worker. Sign in with GitHub to connect a personally owned repository. Automatic analysis is opt-in. Every publication requires manual action. See the [walkthrough and interview guide](DAY_5_LEARNING.md).
@@ -45,7 +49,7 @@ Sign in at [/login](http://localhost:3000/login) and open [the editor](http://lo
 ## Review a file
 
 1. Choose Python, JavaScript, Java, C, C++, TypeScript, Go or Rust. Paste code, or use **Load example**. Remove credentials, private data and any code you lack permission to share.
-2. With a configured key, click **Analyze Code**. The server sends only the code and language as user data to Google. Usage can incur charges and is subject to [Google’s data terms](https://ai.google.dev/gemini-api/terms). A configured key is verified on submission.
+2. With a configured key, click **Analyze Code**. Standard file reviews send code and language to Google. Opting into context also sends a retrieval query with file information and may add relevant source excerpts to the prompt. Usage can incur charges and is subject to [Google’s data terms](https://ai.google.dev/gemini-api/terms). A configured key is verified on submission.
 3. Review the summary, score, complexity estimates, severity filters and highlighted lines. Copy the proposed source or select **Compare changes** for a Monaco diff. Export downloads a plain-text report including the suggested code.
 4. Choose **Edit code** to revise the original. Each successful run creates its own history entry. Dashboard and Analytics show one review source at a time.
 5. For local checks open [/demo/editor](http://localhost:3000/demo/editor) and **Run review**. No code leaves the browser in this mode. Five illustrative pattern checks flag only their first matching line. Demo scores are synthetic. Errors from Gemini never become demo results.
@@ -59,6 +63,7 @@ Sign in at [/login](http://localhost:3000/login) and open [the editor](http://lo
 | `/history`, `/dashboard`, `/analytics` | Account history, summary and trends |
 | `/repositories/automation`, `/pull-requests`, `/pull-requests/[repo]/[number]` | GitHub App settings, changes, analysis and publication preview |
 | `/api/github/pr`, `/api/github/webhook`, `/api/github/worker` | Authenticated actions, signed deliveries and scheduled retries |
+| `/repositories/context`, `/api/rag`, `/api/rag/worker` | Index controls, saved references and authenticated background processing |
 | `/repositories`, `/api/github` | Signed-in GitHub repository browser and read-only server API |
 | `/demo/repositories`, `/demo/pull-requests` | Mock repository management and sample changes |
 | `/settings` | Display name and persistent editor preferences |
@@ -68,6 +73,8 @@ Sign in at [/login](http://localhost:3000/login) and open [the editor](http://lo
 | `/api/review` | Authenticated GET availability and POST Gemini analysis |
 
 ## Limits and privacy
+
+- Indexing sends eligible source text to Google. Pinecone receives vectors and file metadata. Supabase stores chunks and reference previews. Committed .gitignore and .reviewpilotignore exclusions supplement conservative filters. Check permissions and secrets yourself. Index deletion schedules vector cleanup. Review previews remain until their parent review is deleted.
 
 - The app does not execute submitted or generated code. Gemini can miss issues or propose incorrect fixes. Inspect and test the output yourself.
 - Input is limited to 50,000 UTF-16 units and 2,000 lines. Large outputs can exceed the model budget. Reduce the input if an incomplete review is reported.
