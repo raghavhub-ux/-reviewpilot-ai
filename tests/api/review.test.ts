@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GET, POST } from "../../src/app/api/review/route";
+import { reviewHandlers } from "../../src/services/review-handler";
+const stored = {
+  id: crypto.randomUUID(),
+  created_at: new Date().toISOString(),
+};
+const { GET, POST } = reviewHandlers(async () => async () => stored);
 import { geminiEngine, ReviewFailure } from "../../src/services/gemini";
 import { languageNames } from "../../src/lib/models";
 import { samples, sampleAnalysis } from "./fixtures";
@@ -13,7 +18,10 @@ function post(value: unknown, headers: Record<string, string> = {}) {
     new Request("http://localhost/api/review", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
-      body: typeof value === "string" ? value : JSON.stringify(value),
+      body:
+        typeof value === "string"
+          ? value
+          : JSON.stringify({ file: "snippet.ts", ...(value as object) }),
     }),
   );
 }
@@ -36,6 +44,8 @@ test("invalid, unsupported, cross-site and oversized requests stop before Gemini
     {},
     { ...input, language: "shell" },
     { ...input, code: " " },
+    { ...input, userId: "spoof" },
+    { ...input, file: " " },
     { ...input, apiKey: "injected" },
   ]) {
     assert.equal((await post(value)).status, 400);
@@ -57,10 +67,10 @@ test("invalid, unsupported, cross-site and oversized requests stop before Gemini
 });
 test("missing key gives explicit demo availability, no mock success", async () => {
   delete process.env.GEMINI_API_KEY;
-  assert.deepEqual(await GET().json(), { available: false });
+  assert.deepEqual(await (await GET()).json(), { available: false });
   assert.equal((await post(input)).status, 503);
   process.env.GEMINI_API_KEY = key;
-  assert.deepEqual(await GET().json(), { available: true });
+  assert.deepEqual(await (await GET()).json(), { available: true });
 });
 for (const sample of samples)
   test("SDK request and validated response: " + sample.language, async () => {
@@ -91,6 +101,8 @@ for (const sample of samples)
     assert.equal(response.headers.get("Cache-Control"), "no-store");
     assert.deepEqual(await response.json(), {
       ...analysis,
+      id: stored.id,
+      created: Date.parse(stored.created_at),
       model: "gemini-mock",
       source: "gemini",
     });
@@ -170,4 +182,52 @@ test("process budget caps SDK calls", async () => {
     assert.equal(response.status, 200);
   }
   assert.fail("No rate limit");
+});
+
+test("unauthenticated calls never reach Gemini or storage", async () => {
+  const service = reviewHandlers(async () => null);
+  assert.equal((await service.GET()).status, 401);
+  assert.equal(
+    (
+      await service.POST(
+        new Request("http://localhost/api/review", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        }),
+      )
+    ).status,
+    401,
+  );
+});
+
+test("failed storage returns no code and never fakes success", async () => {
+  // The existing test process intentionally exhausts its quota. Advance its clock for a new window.
+  const now = Date.now;
+  try {
+    Date.now = () => now() + 61000;
+    transport = async () =>
+      candidate(JSON.stringify(sampleAnalysis(input.code)));
+    let attempted = false;
+    const service = reviewHandlers(async () => async (payload) => {
+      assert.equal(payload.code, input.code);
+      assert.equal(payload.file, "test.py");
+      assert.equal(payload.score, 62);
+      assert.equal(payload.findings[0].severity, "High");
+      attempted = true;
+      return null;
+    });
+    const response = await service.POST(
+      new Request("http://localhost/api/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...input, file: "test.py" }),
+      }),
+    );
+    assert.ok(attempted);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "storage" });
+  } finally {
+    Date.now = now;
+  }
 });

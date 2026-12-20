@@ -140,7 +140,7 @@ export default function Home() {
             </h1>
             <p className="text-muted-foreground mt-6 text-base sm:text-[19px] leading-[1.55] max-w-[560px] text-balance">
               Catch bugs, spot security risks, and get actionable feedback on
-              every pull request with ReviewPilot AI.
+              the code you paste into ReviewPilot AI.
             </p>
             <div className="flex gap-3 sm:gap-4 mt-8">
               <Button
@@ -148,7 +148,7 @@ export default function Home() {
                 size="lg"
                 className="h-12 rounded-[10px] sm:text-[15px] sm:has-[>svg]:px-6 gap-3 font-semibold shadow-[0_0_28px_#3cebc126] hover:-translate-y-0.5"
               >
-                <Link href="/demo/editor">
+                <Link href="/editor">
                   Start reviewing <ArrowRight className="size-[18px]" />
                 </Link>
               </Button>
