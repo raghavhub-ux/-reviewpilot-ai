@@ -11,6 +11,7 @@ export default function History() {
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState("");
   const [source, setSource] = useState("");
+  const [visible, show] = useState(25);
   const matches = data.reports.filter(
     (r) =>
       (!language || r.language === language) &&
@@ -98,7 +99,16 @@ export default function History() {
         </select>
       </div>
       <section className="panel overflow-hidden">
-        <ReviewList items={matches} deletable />
+        <ReviewList items={matches.slice(0, visible)} deletable />
+        {matches.length > visible && (
+          <button
+            className="text-primary p-4"
+            type="button"
+            onClick={() => show((n) => n + 25)}
+          >
+            Show more reviews ({matches.length - visible} remaining)
+          </button>
+        )}
       </section>
     </>
   );

@@ -8,16 +8,17 @@ import {
   ArrowUpRight,
   ChartNoAxesCombined,
 } from "lucide-react";
-import {
-  ComposedChart,
-  Line,
-  Bar,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-} from "recharts";
+import dynamic from "next/dynamic";
+const TrendChart = dynamic(() => import("./trend-chart"), {
+  ssr: false,
+  loading: () => (
+    <div
+      role="status"
+      className="animate-pulse h-full bg-muted rounded"
+      aria-label="Loading chart"
+    />
+  ),
+});
 import { levels } from "@/lib/pulls";
 import type { Advice, Analytics, Filters } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
@@ -106,70 +107,7 @@ function Trend({ report }: { report: Analytics }) {
         </span>
       </div>
       <div className="h-52 text-xs">
-        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart
-            data={report.history}
-            margin={{ top: 5, right: 0, left: 0, bottom: 0 }}
-          >
-            <CartesianGrid
-              vertical={false}
-              strokeDasharray="4 4"
-              stroke="var(--line)"
-            />
-            <XAxis
-              dataKey="day"
-              tickFormatter={(s: string) => s.slice(5)}
-              axisLine={false}
-              tickLine={false}
-              minTickGap={16}
-              stroke="var(--muted)"
-            />
-            <YAxis
-              yAxisId="score"
-              domain={[0, 100]}
-              axisLine={false}
-              tickLine={false}
-              width={32}
-              stroke="var(--muted)"
-            />
-            <YAxis
-              yAxisId="count"
-              orientation="right"
-              allowDecimals={false}
-              axisLine={false}
-              tickLine={false}
-              width={28}
-              stroke="var(--muted)"
-            />
-            <Tooltip
-              contentStyle={{
-                background: "var(--panel)",
-                border: "1px solid var(--line)",
-                borderRadius: 8,
-              }}
-              cursor={{ fill: "var(--surface)" }}
-            />
-            <Bar
-              yAxisId="count"
-              dataKey="reviews"
-              name="Reviews"
-              fill="var(--info)"
-              fillOpacity={0.38}
-              maxBarSize={30}
-              radius={[4, 4, 0, 0]}
-              isAnimationActive={false}
-            />
-            <Line
-              yAxisId="score"
-              dataKey="score"
-              name="Score"
-              stroke="var(--brand)"
-              strokeWidth={2.5}
-              dot={{ r: 3, fill: "var(--panel)" }}
-              isAnimationActive={false}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <TrendChart report={report} />
       </div>
       <details className="text-xs text-muted-foreground print:hidden">
         <summary>Daily data (UTC)</summary>
@@ -324,7 +262,10 @@ function ReportView({
     new URLSearchParams({ ...filters, days: String(filters.days) });
   useEffect(() => {
     const request = new AbortController();
-    fetch(url, { cache: "no-store", signal: request.signal })
+    fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(50000)]),
+    })
       .then(async (r) => {
         const data = await r.json();
         if (!request.signal.aborted) {
@@ -354,7 +295,7 @@ function ReportView({
       const r = await fetch(url, {
         method: "POST",
         headers: { "X-ReviewPilot-Action": "insight" },
-        signal: request.signal,
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(50000)]),
       });
       const data = await r.json();
       if (!request.signal.aborted) {

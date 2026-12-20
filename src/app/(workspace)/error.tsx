@@ -1,8 +1,8 @@
 "use client";
-export default function WorkspaceError({ reset }: { reset: () => void }) {
+export default function WorkspaceError({ retry }: { retry: () => void }) {
   return (
     <div className="panel p-8" role="alert">
-      Workspace unavailable. <button onClick={reset}>Retry</button>
+      Workspace unavailable. <button onClick={retry}>Retry</button>
     </div>
   );
 }

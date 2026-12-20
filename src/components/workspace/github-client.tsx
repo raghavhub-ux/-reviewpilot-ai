@@ -9,9 +9,17 @@ export async function github<T>(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal,
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(60000)])
+      : AbortSignal.timeout(60000),
+  }).catch(() => {
+    throw Error(
+      "Could not reach GitHub. Refresh the pull request before retrying.",
+    );
   });
-  const data = await r.json();
+  const data = await r.json().catch(() => {
+    throw Error("Could not read the GitHub response. Retry shortly.");
+  });
   if (!r.ok) throw Error(data.error || "Request failed.");
   return data;
 }

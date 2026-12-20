@@ -36,3 +36,15 @@ export async function githubGrant(user: string) {
   const grant = grants.get(key);
   if (grant?.user === user && grant.expires > Date.now()) return grant.token;
 }
+
+export async function forgetGitHub() {
+  const jar = await cookies();
+  const key = jar.get(cookie)?.value;
+  if (key) grants.delete(key);
+  jar.set(cookie, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/api/github",
+    maxAge: 0,
+  });
+}

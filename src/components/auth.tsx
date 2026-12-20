@@ -24,17 +24,21 @@ const labels = {
 };
 export function Auth({
   mode = "login",
+  expired = false,
   failed = false,
 }: {
   mode?: keyof typeof titles;
+  expired?: boolean;
   failed?: boolean;
 }) {
   const [show, setShow] = useState(false),
     [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(
-    failed
-      ? "Link expired or invalid. Request a fresh link and open it in the same browser."
-      : "",
+    expired
+      ? "Your session expired. Sign in again to continue."
+      : failed
+        ? "Link expired or invalid. Request a fresh link and open it in the same browser."
+        : "",
   );
   const access = mode === "login" || mode === "signup";
   async function submit(form?: FormData) {

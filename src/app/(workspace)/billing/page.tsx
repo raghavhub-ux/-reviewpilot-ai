@@ -222,8 +222,16 @@ export default function Billing() {
       try {
         const res = await fetch("/api/billing", {
           cache: "no-store",
-          signal: controller.signal,
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(30000),
+          ]),
         });
+        if (res.status === 401) {
+          if (!controller.signal.aborted)
+            setError("Your session expired. Sign in again to view billing.");
+          return;
+        }
         if (!res.ok) throw Error();
         const view: BillingView = await res.json();
         if (controller.signal.aborted) return;
@@ -269,6 +277,7 @@ export default function Billing() {
       const response = await fetch("/api/billing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(45000),
         body: JSON.stringify({ action }),
       });
       const output = await response.json();

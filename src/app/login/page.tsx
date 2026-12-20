@@ -5,5 +5,6 @@ export default async function Login({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  return <Auth failed={(await searchParams).error === "callback"} />;
+  const { error } = await searchParams;
+  return <Auth failed={error === "callback"} expired={error === "expired"} />;
 }

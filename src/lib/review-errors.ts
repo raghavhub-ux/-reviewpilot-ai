@@ -1,5 +1,7 @@
 // Only these messages are rendered. Never forward provider diagnostics to the browser.
 export const messages = {
+  duplicate:
+    "This review is already running. Check History before trying again.",
   monthly_quota:
     "All monthly credits are used or reserved. Check your usage in Billing.",
   metering:

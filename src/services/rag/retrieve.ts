@@ -107,21 +107,21 @@ export async function retrieve(
   excluded: string[],
   baseSha?: string,
   filename?: string,
+  caller?: AbortSignal,
 ): Promise<Evidence> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = AbortSignal.timeout(12000);
+  const signal = caller ? AbortSignal.any([timeout, caller]) : timeout;
+  if (signal.aborted) return unavailable();
+  const stopped = Promise.withResolvers<Evidence>();
+  const stop = () => stopped.resolve(unavailable());
+  signal.addEventListener("abort", stop, { once: true });
   try {
     return await Promise.race([
-      lookup(controller.signal, user, id, query, excluded, baseSha, filename),
-      new Promise<Evidence>((resolve) => {
-        timer = setTimeout(() => {
-          controller.abort();
-          resolve(unavailable());
-        }, 12000);
-      }),
+      lookup(signal, user, id, query, excluded, baseSha, filename),
+      stopped.promise,
     ]);
   } finally {
-    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
   }
 }
 async function lookup(
@@ -174,14 +174,27 @@ async function lookup(
     const git = await authorized(repo, check);
     if ((baseSha ?? (await head(git)).sha) !== scope.commit_sha)
       return { status: "outdated", sources: [] };
-    const store = await pinecone(c, check).open();
+    const store = await pinecone(c, check, signal).open();
     const [vector] = await embed(
       c,
       ["task: code retrieval | query: " + query.slice(0, 1800)],
       check,
+      signal,
     );
     const matches = await store.search(scope, vector);
-    const paths = [...new Set(matches.map((m) => m.path).filter(sourcePath))];
+    const paths = [
+      ...new Set(
+        matches
+          .filter(
+            (m) =>
+              Number.isFinite(m.score) &&
+              m.score >= c.RAG_THRESHOLD &&
+              !excluded.includes(m.path),
+          )
+          .map((m) => m.path)
+          .filter(sourcePath),
+      ),
+    ];
     if (!paths.length) return { status: "empty", sources: [] };
     const { data: files } = await db
       .from("rag_files")
@@ -190,12 +203,16 @@ async function lookup(
       .eq("repo_id", id)
       .eq("job_id", scope.id)
       .in("path", paths)
+      .abortSignal(signal)
       .throwOnError();
     const { data: ready } = await db
       .from("rag_jobs")
       .select("id")
       .eq("id", scope.id)
+      .eq("user_id", user)
+      .eq("repo_id", id)
       .eq("status", "ready")
+      .abortSignal(signal)
       .maybeSingle()
       .throwOnError();
     if (!ready) return unavailable();

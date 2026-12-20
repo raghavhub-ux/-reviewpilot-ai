@@ -1,3 +1,4 @@
+import { localRequest, rollingLimit, rawBody } from "./http";
 import "server-only";
 import { z } from "zod";
 import {
@@ -66,27 +67,28 @@ const item = z.object({
   submodule_git_url: z.string().nullish(),
 });
 
+const allow = rollingLimit();
 export function githubHandler(
   connection: () => Promise<Connection>,
   transport: typeof fetch = fetch,
 ) {
   return async function POST(request: Request) {
-    const origin = request.headers.get("origin");
-    const host = request.headers.get("host") ?? new URL(request.url).host;
-    if (
-      (origin && origin !== "https://" + host && origin !== "http://" + host) ||
-      ["cross-site", "same-site"].includes(
-        request.headers.get("sec-fetch-site") ?? "",
-      )
-    )
-      return fail("Request blocked.", 403);
+    if (!localRequest(request)) return fail("Request blocked.", 403);
     if (
       request.headers.get("content-type")?.split(";")[0] !==
         "application/json" ||
       Number(request.headers.get("content-length")) > 8192
     )
       return fail("Invalid request.", 400);
-    const parsed = query.safeParse(await request.json().catch(() => null));
+    const bytes = await rawBody(request, 8192);
+    if (!bytes) return fail("Missing or oversized request.", 413);
+    let data;
+    try {
+      data = JSON.parse(bytes.toString("utf8"));
+    } catch {
+      return fail("Invalid JSON.");
+    }
+    const parsed = query.safeParse(data);
     if (!parsed.success) return fail("Invalid repository, path or page.");
     const input = parsed.data;
     try {
@@ -94,6 +96,8 @@ export function githubHandler(
       if (session === "signed-out")
         return fail("Sign in to ReviewPilot again.", 401);
       if (session === "connect") return fail("connect", 409);
+      if (!allow(session.githubId, 60))
+        return fail("GitHub request limit reached. Retry in a minute.", 429);
       const { token } = session;
       const signal = AbortSignal.any([
         request.signal,

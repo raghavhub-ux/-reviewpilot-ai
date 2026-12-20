@@ -20,6 +20,12 @@ export default defineConfig({
       url: baseURL,
       env: {
         REVIEWPILOT_E2E: "1",
+        REVIEWPILOT_URL: baseURL,
+        PR_WORKER_SECRET: "",
+        RAG_WORKER_SECRET: "",
+        GITHUB_WEBHOOK_SECRET: "",
+        GITHUB_APP_PRIVATE_KEY: "",
+        PINECONE_API_KEY: "",
         RAG_ENABLED: "false",
         BILLING_ENABLED: "false",
         STRIPE_SECRET_KEY: "",

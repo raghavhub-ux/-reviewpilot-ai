@@ -56,3 +56,14 @@ export type PullRequest = {
   status: "Open" | "Merged";
   source: Snippet;
 };
+
+// Lists do not need source, fixes or the model response body.
+export type ReviewSummary = Pick<
+  Report,
+  "id" | "repo" | "file" | "language" | "created" | "score"
+> & {
+  source: "gemini";
+  summary: string;
+  findings: Pick<Finding, "severity" | "title">[];
+};
+export type HistoryItem = ReviewSummary | Report;
