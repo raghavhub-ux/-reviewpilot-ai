@@ -1,5 +1,7 @@
 // Only these messages are rendered. Never forward provider diagnostics to the browser.
 export const messages = {
+  storage: "Could not confirm storage. Check history before retrying.",
+  unauthorized: "Sign in again to run a Gemini review.",
   invalid: "Choose a supported language and enter non-empty code.",
   too_large: "Use at most 50,000 characters and 2,000 lines.",
   unsupported: "The review endpoint requires JSON.",

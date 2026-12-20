@@ -13,3 +13,4 @@ next-env.d.ts
 public/monaco/
 playwright-report/
 test-results/
+.next-e2e/

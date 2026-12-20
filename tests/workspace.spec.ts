@@ -20,7 +20,7 @@ test.afterEach(async ({ page }) => {
 
 test("run, edit, export and revisit a review", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Start reviewing" }).click();
+  await page.getByRole("link", { name: "Try the editor" }).click();
   await expect(page.locator(".monaco-editor").first()).toBeVisible();
   await page.getByLabel("Filename").fill("review-test.ts");
   await page.getByRole("button", { name: "Run review" }).click();
@@ -45,7 +45,7 @@ test("run, edit, export and revisit a review", async ({ page }) => {
   await expect(page.getByText("review-test.ts")).toHaveCount(1);
 });
 test("manage repositories and filter PRs", async ({ page }) => {
-  await page.goto("/repositories");
+  await page.goto("/demo/repositories");
   await page.getByText("Add repository").click();
   await page.getByLabel("Repository name").fill("demo/test-app");
   await page.getByLabel("Primary language").selectOption("rust");
@@ -59,12 +59,8 @@ test("manage repositories and filter PRs", async ({ page }) => {
   await page.getByText("Review change").click();
   await expect(page.getByLabel("Filename")).toHaveValue("main.go");
 });
-test("form validation, chart filters and preferences", async ({ page }) => {
-  await page.goto("/signup");
-  await page.getByLabel("Name", { exact: true }).fill("Test User");
-  await page.getByLabel("Email").fill("demo@example.org");
-  await page.getByLabel("Sample password").fill("test-only");
-  await page.getByText("Sign up to demo").click();
+test("demo chart filters and preferences", async ({ page }) => {
+  await page.goto("/demo/dashboard");
   await expect(page.locator(".recharts-area-curve")).toBeVisible();
   await page.getByRole("link", { name: "Analytics" }).click();
   await page.getByLabel("Date range").selectOption("30");
@@ -87,18 +83,18 @@ test("phone navigation and page widths", async ({ page }) => {
     "/",
     "/login",
     "/signup",
-    "/dashboard",
-    "/repositories",
-    "/pull-requests",
-    "/editor",
-    "/history",
-    "/reviews/demo-0",
-    "/settings",
-    "/analytics",
+    "/demo/dashboard",
+    "/demo/repositories",
+    "/demo/pull-requests",
+    "/demo/editor",
+    "/demo/history",
+    "/demo/reviews/demo-0",
+    "/demo/settings",
+    "/demo/analytics",
   ]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
-    if (path === "/editor")
+    if (path === "/demo/editor")
       await expect(page.locator(".monaco-editor").first()).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

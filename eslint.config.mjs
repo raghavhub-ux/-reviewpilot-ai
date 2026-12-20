@@ -5,6 +5,7 @@ export default defineConfig([
   ...next,
   ...ts,
   globalIgnores([
+    ".next-e2e/**",
     "public/monaco/**",
     "playwright-report/**",
     "test-results/**",

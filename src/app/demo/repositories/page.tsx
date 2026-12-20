@@ -156,7 +156,7 @@ export default function Repositories() {
                   {enabled ? "Tracking" : "Paused"}
                 </label>
                 <Button variant="outline" asChild size="sm">
-                  <Link href={"/editor?repo=" + encodeURIComponent(name)}>
+                  <Link href={"/demo/editor?repo=" + encodeURIComponent(name)}>
                     <CodeXml />
                     Review sample
                   </Link>

@@ -1,9 +1,21 @@
-import { DemoProvider } from "@/demo/provider";
+import { redirect } from "next/navigation";
+import { account } from "@/lib/supabase/server";
 import { Shell } from "@/components/workspace/shell";
-export default function Layout({ children }: { children: React.ReactNode }) {
+import { AccountProvider } from "@/demo/provider";
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await account();
+  if (!session) redirect("/login");
   return (
-    <DemoProvider>
+    <AccountProvider
+      key={session.user.id}
+      userId={session.user.id}
+      email={session.user.email ?? ""}
+    >
       <Shell>{children}</Shell>
-    </DemoProvider>
+    </AccountProvider>
   );
 }

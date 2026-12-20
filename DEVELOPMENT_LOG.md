@@ -51,3 +51,15 @@ Day 2 prioritized Gemini over the tentative Day 1 roadmap. The original UI, loca
 ## Day 3 preparation
 
 Verify the chosen model and quota against the target Google account using synthetic snippets. Decide who may submit code, what may be retained and how deletion should work. Plan authenticated sessions, tenant isolation and distributed request limits before exposing a keyed service to the public. The current server budget is per process. The existing login and signup forms are still simulations.
+
+# Day 3 · Accounts and review history
+
+Started from corrected main d53aa765a7f565a6170ed776b453257c18306e7c with 17 commits. Verified author and committer before each local commit. The old history was never merged.
+
+- Added Supabase SSR clients, Next.js 16 proxy, email and GitHub flows, a recovery callback and account-aware sidebar. The public sample workspace now lives under /demo.
+- Added one transactional migration for profiles, preferences, reviews and findings. The owner is set by the authenticated database context. Policies cover all four operations.
+- Joined the existing Gemini service to atomic storage. Account history includes code, timestamps, filters, confirmed deletion and derived analytics. No private environment file was imported.
+- Checked a normal production build, strict TypeScript and ESLint. All passed. The Node suite passed 14 tests including the migration under PGlite, rollback and cross-account attempts. Chromium passed 15 tests against a separate production test build and local fixtures. A reload assertion originally raced client navigation. Waiting for the specific report URL fixed that test.
+- These checks use simulated Auth and Gemini transports, plus embedded PostgreSQL with stubbed auth functions. Hosted Supabase, actual delivery, OAuth approval, live token renewal and live Gemini billing were not exercised. No hosted database changes or production deployment took place.
+
+Next, follow SUPABASE_SETUP.md, complete a two-account test and review the recovery and deletion cases before Day 4.

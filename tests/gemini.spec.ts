@@ -1,3 +1,4 @@
+import { login } from "./login";
 import { test, expect } from "@playwright/test";
 import { samples, sampleAnalysis } from "./api/fixtures";
 
@@ -10,6 +11,8 @@ for (const sample of samples)
       let submitted: unknown;
       const analysis = sampleAnalysis(sample.code);
       const report = {
+        id: crypto.randomUUID(),
+        created: Date.now(),
         source: "gemini",
         model: "gemini-test",
         ...analysis,
@@ -29,6 +32,7 @@ for (const sample of samples)
         submitted = route.request().postDataJSON();
         await route.fulfill({ json: report });
       });
+      await login(page);
       await page.goto("/editor");
       await page
         .getByLabel("Language", { exact: true })
@@ -47,7 +51,7 @@ for (const sample of samples)
       ).toBeVisible();
       await page.getByRole("button", { name: "Analyze Code" }).click();
       await expect(page.getByText(analysis.summary)).toBeVisible();
-      expect(submitted).toEqual(sample);
+      expect(submitted).toMatchObject(sample);
       await expect(page.getByText("Gemini AI · gemini-test")).toBeVisible();
       await expect(page.getByText("O(1)", { exact: true })).toHaveCount(2);
       await page.getByLabel("Issue severity").selectOption("Critical");
@@ -70,7 +74,7 @@ for (const sample of samples)
           .toBe(360);
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.getByRole("link", { name: "Dashboard" }).click();
-        await expect(page.getByLabel("Review source")).toHaveValue("gemini");
+        await expect(page.getByLabel("Review source")).toHaveCount(0);
         await expect(page.getByText("62/100")).toBeVisible();
         await expect(page.getByText("Demo · acme/web")).toHaveCount(0);
       }
@@ -99,6 +103,7 @@ test("failed and cancelled analysis stays in the editor and never creates a demo
       },
     });
   });
+  await login(page);
   await page.goto("/editor");
   const button = page.getByRole("button", { name: "Analyze Code" });
   for (const message of [
@@ -113,7 +118,7 @@ test("failed and cancelled analysis stays in the editor and never creates a demo
   await button.click();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(button).toBeEnabled();
-  await page.getByRole("button", { name: "Demo", exact: true }).click();
+  await page.getByRole("link", { name: "Open local demo" }).click();
   await page.getByRole("button", { name: "Run review" }).click();
   await expect(page.getByText("Demo review · Local checks")).toBeVisible();
   await expect(page.getByText("Improved code")).toHaveCount(0);
@@ -123,21 +128,32 @@ test("unconfigured server, invalid bodies and empty editor", async ({
   request,
   page,
 }) => {
-  expect(await (await request.get("/api/review")).json()).toEqual({
+  expect((await request.get("/api/review")).status()).toBe(401);
+  expect(
+    (await request.post("/api/review", { data: samples[0] })).status(),
+  ).toBe(401);
+  await login(page);
+  expect(await (await page.request.get("/api/review")).json()).toEqual({
     available: false,
   });
   expect(
-    (await request.post("/api/review", { data: samples[0] })).status(),
+    (
+      await page.request.post("/api/review", {
+        data: { ...samples[0], file: "test.py" },
+      })
+    ).status(),
   ).toBe(503);
   expect(
     (
-      await request.post("/api/review", {
+      await page.request.post("/api/review", {
         data: { code: "", language: "python" },
       })
     ).status(),
   ).toBe(400);
   await page.goto("/editor");
-  await expect(page.getByText(/Configure GEMINI_API_KEY/)).toBeVisible();
+  await expect(page.getByText(/Gemini unavailable/)).toBeVisible();
   await page.getByRole("button", { name: "Clear" }).click();
-  await expect(page.getByRole("button", { name: "Run review" })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Analyze Code" }),
+  ).toBeDisabled();
 });

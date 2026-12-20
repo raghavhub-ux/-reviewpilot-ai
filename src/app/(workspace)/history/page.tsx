@@ -1,18 +1,31 @@
 "use client";
 import { useState } from "react";
 import { Heading, NewReview, ReviewList } from "@/components/workspace/common";
-import { severities } from "@/lib/models";
+import { languageNames, severities } from "@/lib/models";
 import { Input } from "@/components/ui/input";
 import { useDemo } from "@/demo/provider";
 export default function History() {
-  const { data } = useDemo();
+  const [language, setLanguage] = useState(""),
+    [date, setDate] = useState("");
+  const { data, base } = useDemo();
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState("");
   const [source, setSource] = useState("");
   const matches = data.reports.filter(
     (r) =>
+      (!language || r.language === language) &&
+      (!date ||
+        new Date(r.created).toDateString() ===
+          new Date(date + "T00:00:00").toDateString()) &&
       (!source || r.source === source) &&
-      (r.file + " " + r.repo)
+      [
+        r.file,
+        r.repo,
+        r.language,
+        r.source === "gemini" ? r.summary : "",
+        ...r.findings.map((f) => f.title),
+      ]
+        .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
       (!severity ||
@@ -24,7 +37,11 @@ export default function History() {
     <>
       <Heading
         title="Review history"
-        description="Revisit code and findings from this browser session."
+        description={
+          base
+            ? "Local reviews in this tab."
+            : "Your saved Gemini reviews. Dates use your local time."
+        }
       >
         <NewReview />
       </Heading>
@@ -32,20 +49,42 @@ export default function History() {
         <Input
           aria-label="Search reviews"
           className="max-w-sm"
-          placeholder="Search files or repositories"
+          placeholder="Search files, summaries or findings"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         <select
-          aria-label="Review source"
           className="control"
-          value={source}
-          onChange={(e) => setSource(e.target.value)}
+          aria-label="Filter by language"
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
         >
-          <option value="">All reviews</option>
-          <option value="gemini">Gemini AI</option>
-          <option value="demo">Demo</option>
+          <option value="">All languages</option>
+          {Object.entries(languageNames).map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
         </select>
+        <Input
+          aria-label="Review date"
+          className="w-auto max-w-full"
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+        {base && (
+          <select
+            aria-label="Review source"
+            className="control"
+            value={source}
+            onChange={(e) => setSource(e.target.value)}
+          >
+            <option value="">All reviews</option>
+            <option value="gemini">Gemini AI</option>
+            <option value="demo">Demo</option>
+          </select>
+        )}
         <select
           className="control"
           aria-label="Filter by severity"
@@ -59,7 +98,7 @@ export default function History() {
         </select>
       </div>
       <section className="panel overflow-hidden">
-        <ReviewList items={matches} />
+        <ReviewList items={matches} deletable />
       </section>
     </>
   );

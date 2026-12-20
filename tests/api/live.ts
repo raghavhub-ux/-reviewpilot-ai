@@ -1,4 +1,9 @@
-import { POST } from "../../src/app/api/review/route";
+import { reviewHandlers } from "../../src/services/review-handler";
+// Live Gemini only. Never write example code into a real user's account.
+const { POST } = reviewHandlers(async () => async () => ({
+  id: crypto.randomUUID(),
+  created_at: new Date().toISOString(),
+}));
 import { samples } from "./fixtures";
 async function run() {
   if (!process.env.GEMINI_API_KEY?.trim()) {
@@ -10,7 +15,7 @@ async function run() {
       new Request("http://localhost/api/review", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
+        body: JSON.stringify({ ...input, file: "sample" }),
       }),
     );
     console.log(

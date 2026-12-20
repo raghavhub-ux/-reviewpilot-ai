@@ -3,14 +3,17 @@ import { lineCount, responseSchema } from "./review-schema";
 import { messages, type ReviewError } from "./review-errors";
 
 export async function analyze(
-  { code, language }: ReviewInput,
+  { code, language, file }: ReviewInput & { file: string },
   signal: AbortSignal,
-): Promise<{ result: ReviewResult } | { error: ReviewError }> {
+): Promise<
+  | { result: ReviewResult & { id: string; created: number } }
+  | { error: ReviewError }
+> {
   try {
     const response = await fetch("/api/review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, language }),
+      body: JSON.stringify({ code, language, file }),
       signal,
     });
     const payload = await response.json().catch(() => null);

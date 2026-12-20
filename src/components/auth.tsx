@@ -1,17 +1,106 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { Brand } from "./brand";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { ThemeButton } from "./theme";
 import { Waves } from "./waves";
-export function Auth({ signup = false }: { signup?: boolean }) {
-  const [show, setShow] = useState(false);
-  const router = useRouter();
+import { browser } from "@/lib/supabase/browser";
+import { config } from "@/lib/supabase/config";
+const titles = {
+  login: "Welcome back",
+  signup: "Create an account",
+  forgot: "Forgot password?",
+  reset: "Choose a new password",
+};
+const labels = {
+  login: "Log in",
+  signup: "Sign up",
+  forgot: "Email reset link",
+  reset: "Save password",
+};
+export function Auth({
+  mode = "login",
+  failed = false,
+}: {
+  mode?: keyof typeof titles;
+  failed?: boolean;
+}) {
+  const [show, setShow] = useState(false),
+    [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(
+    failed
+      ? "Link expired or invalid. Request a fresh link and open it in the same browser."
+      : "",
+  );
+  const access = mode === "login" || mode === "signup";
+  async function submit(form?: FormData) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const auth = browser().auth;
+      const callback = location.origin + "/auth/callback";
+      if (!form) {
+        const { error } = await auth.signInWithOAuth({
+          provider: "github",
+          options: { redirectTo: callback },
+        });
+        if (error) throw error;
+        return;
+      }
+      const email = String(form.get("email") ?? "").trim(),
+        password = String(form.get("password") ?? ""),
+        name = String(form.get("name") ?? "").trim();
+      if (mode === "signup") {
+        if (!name || name.length > 48) {
+          setMessage("Enter a name up to 48 characters.");
+          return;
+        }
+        const { error, data } = await auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: callback, data: { display_name: name } },
+        });
+        if (error) throw error;
+        if (!data.session) {
+          setMessage(
+            "Check your email. Open the confirmation link in this browser, or log in if you already have an account.",
+          );
+          return;
+        }
+      } else if (mode === "forgot") {
+        const { error } = await auth.resetPasswordForEmail(email, {
+          redirectTo: callback + "?flow=reset",
+        });
+        if (error) throw error;
+        setMessage(
+          "If the account exists, open the reset link in your email in this browser.",
+        );
+        return;
+      } else if (mode === "reset") {
+        const { error } = await auth.updateUser({ password });
+        if (error) throw error;
+        setMessage("Password updated. You can open your dashboard.");
+        return;
+      } else {
+        const { error } = await auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+      location.replace("/dashboard");
+    } catch {
+      setMessage(
+        mode === "login" && form
+          ? "Login failed. Check your credentials and confirm your email."
+          : "Request failed. Check your details, password policy or provider settings and retry shortly.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="relative isolate min-h-dvh overflow-hidden">
       <Waves />
@@ -21,86 +110,122 @@ export function Auth({ signup = false }: { signup?: boolean }) {
       </header>
       <main className="relative enter max-w-[460px] mx-auto px-4 py-10 sm:pt-[9vh]">
         <div className="panel shadow-lg p-6 sm:p-9">
-          <p className="kicker">Demo mode</p>
+          <p className="kicker">ReviewPilot AI</p>
           <h1 className="font-semibold text-3xl tracking-tight my-3">
-            {signup ? "Create an account" : "Welcome back"}
+            {titles[mode]}
           </h1>
-          <p className="muted leading-relaxed">
-            Try the form with sample details. No account is created and
-            credentials are never submitted or stored by ReviewPilot.
-          </p>
-          <form
-            className="space-y-5 my-6"
-            autoComplete="off"
-            onSubmit={(e) => {
-              e.preventDefault();
-              e.currentTarget.reset();
-              router.push("/dashboard");
-            }}
-          >
-            {signup && (
-              <div className="grid gap-2">
-                <Label htmlFor="name">Name</Label>
-                <Input
-                  id="name"
-                  placeholder="Alex Morgan"
-                  required
-                  pattern=".*\S.*"
-                />
-              </div>
-            )}
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="alex@example.com"
-                required
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Sample password</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={show ? "text" : "password"}
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  placeholder="At least 8 characters"
-                  className="pr-10"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="absolute top-0.5 right-1"
-                  aria-label={show ? "Hide password" : "Show password"}
-                  onClick={() => setShow(!show)}
-                >
-                  {show ? <EyeOff /> : <Eye />}
+          {!config() ? (
+            <p className="muted">
+              Accounts require Supabase setup. You can still try the local demo.
+            </p>
+          ) : (
+            <>
+              <form
+                method="post"
+                className="space-y-5 my-6"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void submit(new FormData(e.currentTarget));
+                }}
+              >
+                {mode === "signup" && (
+                  <div className="grid gap-2">
+                    <Label htmlFor="name">Name</Label>
+                    <Input
+                      name="name"
+                      id="name"
+                      autoComplete="name"
+                      maxLength={48}
+                      required
+                    />
+                  </div>
+                )}
+                {mode !== "reset" && (
+                  <div className="grid gap-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      maxLength={254}
+                      autoComplete="email"
+                      required
+                    />
+                  </div>
+                )}
+                {mode !== "forgot" && (
+                  <div className="grid gap-2">
+                    <Label htmlFor="password">Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        name="password"
+                        type={show ? "text" : "password"}
+                        autoComplete={
+                          mode === "login" ? "current-password" : "new-password"
+                        }
+                        required
+                        minLength={mode === "login" ? 1 : 8}
+                        maxLength={128}
+                        placeholder={
+                          mode === "login"
+                            ? "Enter password"
+                            : "At least 8 characters"
+                        }
+                        className="pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="absolute top-0.5 right-1"
+                        aria-label={show ? "Hide password" : "Show password"}
+                        onClick={() => setShow(!show)}
+                      >
+                        {show ? <EyeOff /> : <Eye />}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {mode === "login" && (
+                  <Link
+                    href="/forgot-password"
+                    className="text-sm text-primary block"
+                  >
+                    Forgot password?
+                  </Link>
+                )}
+                <Button disabled={busy} className="w-full h-10" type="submit">
+                  {busy ? "Please wait…" : labels[mode]}
                 </Button>
-              </div>
-            </div>
-            <Button className="w-full h-10" type="submit">
-              {signup ? "Sign up" : "Log in"} to demo <ArrowRight />
-            </Button>
-          </form>
-          <p className="text-center muted">
-            {signup ? "Already have an account?" : "New to ReviewPilot?"}{" "}
-            <Link
-              href={signup ? "/login" : "/signup"}
-              className="font-medium text-primary"
-            >
-              {signup ? "Log in" : "Sign up"}
-            </Link>
+              </form>
+              {access && (
+                <Button
+                  disabled={busy}
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => submit()}
+                >
+                  Continue with GitHub
+                </Button>
+              )}
+            </>
+          )}
+          <p role="status" className="my-4 text-sm text-primary">
+            {message}
           </p>
+          <div className="flex justify-between text-sm">
+            <Link href={mode === "login" ? "/signup" : "/login"}>
+              {mode === "login" ? "Create an account" : "Log in"}
+            </Link>
+            <Link href="/dashboard">Dashboard</Link>
+          </div>
         </div>
         <Link
           className="block text-center mt-6 text-sm hover:text-primary"
-          href="/dashboard"
+          href="/demo/dashboard"
         >
-          Skip to demo →
+          Explore local demo
         </Link>
       </main>
     </div>

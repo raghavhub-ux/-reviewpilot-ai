@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 const baseURL = "http://127.0.0.1:3200";
+const authURL = "http://127.0.0.1:3201";
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
@@ -11,10 +12,18 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
     reducedMotion: "reduce",
   },
-  webServer: {
-    command: "npm run start -- -H 127.0.0.1 -p 3200",
-    url: baseURL,
-    env: { GEMINI_API_KEY: "" },
-    reuseExistingServer: false,
-  },
+  webServer: [
+    { command: "node tests/mock-supabase.mjs", url: authURL },
+    {
+      command: "npm run build && npm run start -- -H 127.0.0.1 -p 3200",
+      timeout: 240000,
+      url: baseURL,
+      env: {
+        REVIEWPILOT_E2E: "1",
+        GEMINI_API_KEY: "",
+        NEXT_PUBLIC_SUPABASE_URL: authURL,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fixture_only",
+      },
+    },
+  ],
 });
