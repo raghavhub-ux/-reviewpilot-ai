@@ -168,7 +168,7 @@ export default function Repositories() {
     <>
       <Heading
         title="Repositories"
-        description="Choose a GitHub file to open in the code editor. Only Analyze Code sends it to Gemini."
+        description="Choose a GitHub file to open in the code editor. Review individual files or manage repository context."
       >
         {page && error !== "connect" && (
           <div className="flex items-center gap-2 text-sm">
@@ -184,6 +184,9 @@ export default function Repositories() {
             </Button>
           </div>
         )}
+        <Button asChild>
+          <Link href="/repositories/context">Repository context</Link>
+        </Button>
         <Button asChild variant="outline">
           <Link href="/repositories/automation">PR automation</Link>
         </Button>

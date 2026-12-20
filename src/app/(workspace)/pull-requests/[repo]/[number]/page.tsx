@@ -1,4 +1,5 @@
 "use client";
+import { ReviewSources } from "@/components/workspace/repository-context";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect } from "react";
@@ -153,6 +154,7 @@ export default function Page() {
             )}
           </div>
           <p>{r.summary}</p>
+          <ReviewSources id={r.id} pr />
           <p className="muted">
             {r.findings.length} findings · {breakdown(r.findings)}
           </p>
