@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   ChartNoAxesCombined,
   CodeXml,
+  CreditCard,
   FolderGit2,
   GitPullRequest,
   History,
@@ -36,6 +37,7 @@ const links = [
   { href: "/pull-requests", name: "Pull requests", icon: GitPullRequest },
   { href: "/history", name: "Review history", icon: History },
   { href: "/analytics", name: "Analytics", icon: ChartNoAxesCombined },
+  { href: "/billing", name: "Billing", icon: CreditCard },
   { href: "/settings", name: "Settings", icon: Settings2 },
 ];
 function Sidebar({
@@ -61,31 +63,34 @@ function Sidebar({
         )}
       </div>
       <nav className="flex-1 py-8 space-y-1">
-        {links.map(({ href, name, icon: Icon }) => {
-          const active =
-            path === base + href ||
-            (href === "/pull-requests" && path.startsWith(base + href + "/")) ||
-            (href === "/history" && path.startsWith(base + "/reviews/"));
-          return (
-            <Link
-              key={href}
-              href={base + href}
-              title={name}
-              aria-label={name}
-              aria-current={active ? "page" : undefined}
-              onClick={close}
-              className={cn(
-                "flex px-3 py-3 gap-3 items-center text-sm rounded-lg font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
-                active &&
-                  "text-primary bg-primary/10 hover:bg-primary/15 hover:text-primary",
-                mini && "justify-center",
-              )}
-            >
-              <Icon size={18} />
-              {!mini && name}
-            </Link>
-          );
-        })}
+        {links
+          .filter((l) => !base || l.href !== "/billing")
+          .map(({ href, name, icon: Icon }) => {
+            const active =
+              path === base + href ||
+              (href === "/pull-requests" &&
+                path.startsWith(base + href + "/")) ||
+              (href === "/history" && path.startsWith(base + "/reviews/"));
+            return (
+              <Link
+                key={href}
+                href={base + href}
+                title={name}
+                aria-label={name}
+                aria-current={active ? "page" : undefined}
+                onClick={close}
+                className={cn(
+                  "flex px-3 py-3 gap-3 items-center text-sm rounded-lg font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
+                  active &&
+                    "text-primary bg-primary/10 hover:bg-primary/15 hover:text-primary",
+                  mini && "justify-center",
+                )}
+              >
+                <Icon size={18} />
+                {!mini && name}
+              </Link>
+            );
+          })}
       </nav>
       <div className="flex items-center border-t pt-4 gap-2 px-1">
         {!mini && (

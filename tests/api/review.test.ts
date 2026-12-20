@@ -5,7 +5,19 @@ const stored = {
   id: crypto.randomUUID(),
   created_at: new Date().toISOString(),
 };
-const { GET, POST } = reviewHandlers(async () => async () => stored);
+const reservations: boolean[] = [];
+const { GET, POST } = reviewHandlers(
+  async () => ({ userId: "test", save: async () => stored }),
+  async (userId, kind) => {
+    assert.equal(userId, "test");
+    assert.equal(kind, "file");
+    return {
+      finish: async (success: boolean) => {
+        reservations.push(success);
+      },
+    };
+  },
+);
 import { geminiEngine, ReviewFailure } from "../../src/services/gemini";
 import { languageNames } from "../../src/lib/models";
 import { samples, sampleAnalysis } from "./fixtures";
@@ -209,14 +221,25 @@ test("failed storage returns no code and never fakes success", async () => {
     transport = async () =>
       candidate(JSON.stringify(sampleAnalysis(input.code)));
     let attempted = false;
-    const service = reviewHandlers(async () => async (payload) => {
-      assert.equal(payload.code, input.code);
-      assert.equal(payload.file, "test.py");
-      assert.equal(payload.score, 62);
-      assert.equal(payload.findings[0].severity, "High");
-      attempted = true;
-      return null;
-    });
+    let finished: boolean | undefined;
+    const service = reviewHandlers(
+      async () => ({
+        userId: "test",
+        save: async (payload) => {
+          assert.equal(payload.code, input.code);
+          assert.equal(payload.file, "test.py");
+          assert.equal(payload.score, 62);
+          assert.equal(payload.findings[0].severity, "High");
+          attempted = true;
+          return null;
+        },
+      }),
+      async () => ({
+        finish: async (success) => {
+          finished = success;
+        },
+      }),
+    );
     const response = await service.POST(
       new Request("http://localhost/api/review", {
         method: "POST",
@@ -225,6 +248,8 @@ test("failed storage returns no code and never fakes success", async () => {
       }),
     );
     assert.ok(attempted);
+    assert.equal(finished, false);
+    assert.ok(reservations.includes(true));
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), { error: "storage" });
   } finally {

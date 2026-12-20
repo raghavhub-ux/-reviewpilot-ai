@@ -14,6 +14,5 @@ export const { GET, POST } = reviewHandlers(async () => {
       await persist(session.user.id, data.id, evidence).catch(() => null);
     return error ? null : data;
   };
-  save.userId = session.user.id;
-  return save;
+  return { userId: session.user.id, save };
 });

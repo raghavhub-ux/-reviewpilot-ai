@@ -1,9 +1,15 @@
 import { reviewHandlers } from "../../src/services/review-handler";
 // Live Gemini only. Never write example code into a real user's account.
-const { POST } = reviewHandlers(async () => async () => ({
-  id: crypto.randomUUID(),
-  created_at: new Date().toISOString(),
-}));
+const { POST } = reviewHandlers(
+  async () => ({
+    userId: "mock",
+    save: async () => ({
+      id: crypto.randomUUID(),
+      created_at: new Date().toISOString(),
+    }),
+  }),
+  async () => ({ finish: async () => {} }),
+);
 import { samples } from "./fixtures";
 async function run() {
   if (!process.env.GEMINI_API_KEY?.trim()) {

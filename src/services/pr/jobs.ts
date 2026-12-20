@@ -5,6 +5,7 @@ import { retrieve, persist } from "../rag/retrieve";
 import { defaultModel, reviewChanges } from "../gemini";
 import { access, changes, getPull, Problem, type Installation } from "./github";
 import { context } from "./patch";
+import { reserveUsage, UsageError, type UsageTicket } from "../billing/usage";
 
 export async function processOne(target?: string) {
   const db = admin();
@@ -35,6 +36,8 @@ export async function processOne(target?: string) {
       .eq("lease", job.lease)
       .throwOnError();
   };
+  let ticket: UsageTicket | undefined;
+  let completed = false;
   try {
     const { data: repo } = await db
       .from("github_repositories")
@@ -68,6 +71,7 @@ export async function processOne(target?: string) {
     const key = process.env.GEMINI_API_KEY,
       model = process.env.GEMINI_MODEL?.trim() || defaultModel;
     if (!key) throw new Problem("Configure Gemini before retrying.", 400);
+    ticket = await reserveUsage(job.user_id, "pr");
     const evidence = repo.rag_pr_enabled
       ? await retrieve(
           job.user_id,
@@ -114,9 +118,17 @@ export async function processOne(target?: string) {
         },
       })
       .throwOnError();
+    completed = Boolean(reviewId);
     if (reviewId && evidence)
       await persist(job.user_id, reviewId, evidence, true).catch(() => null);
   } catch (e) {
+    if (e instanceof UsageError) {
+      await mark(
+        e.status === 503 && job.attempts < 3 ? "queued" : "failed",
+        e.message,
+      );
+      return true;
+    }
     const retry =
       job.attempts < 3 &&
       (!(e instanceof Problem) || e.status >= 500 || e.status === 429);
@@ -126,6 +138,11 @@ export async function processOne(target?: string) {
         ? e.message
         : "Review failed. Check Gemini and database settings.",
     );
+  } finally {
+    if (ticket)
+      await ticket
+        .finish(completed)
+        .catch(() => console.error("PR review usage finalization failed"));
   }
   return true;
 }

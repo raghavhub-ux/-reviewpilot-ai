@@ -20,6 +20,11 @@ export default defineConfig({
       url: baseURL,
       env: {
         REVIEWPILOT_E2E: "1",
+        RAG_ENABLED: "false",
+        BILLING_ENABLED: "false",
+        STRIPE_SECRET_KEY: "",
+        STRIPE_WEBHOOK_SECRET: "",
+        SUPABASE_SERVICE_ROLE_KEY: "",
         GEMINI_API_KEY: "",
         NEXT_PUBLIC_SUPABASE_URL: authURL,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fixture_only",
