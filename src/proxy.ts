@@ -48,5 +48,6 @@ export const config = {
     "/reviews/:path*",
     "/reset-password",
     "/api/review",
+    "/api/rag",
   ],
 };

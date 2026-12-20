@@ -1,3 +1,6 @@
+import { z } from "zod";
+import type { Evidence } from "@/lib/rag";
+import { retrieve } from "./rag/retrieve";
 import type { ReviewInput, Analysis } from "@/lib/models";
 import { defaultModel, geminiEngine, ReviewFailure } from "@/services/gemini";
 import { exceedsLimit, requestSchema } from "@/lib/review-schema";
@@ -36,7 +39,9 @@ async function readInput(request: Request) {
     const json = JSON.parse(body + decoder.decode());
     if (typeof json?.code === "string" && exceedsLimit(json.code))
       throw new ReviewFailure("too_large", 413);
-    return requestSchema.parse(json);
+    return requestSchema
+      .extend({ contextRepo: z.int().positive().optional() })
+      .parse(json);
   } catch (error) {
     if (error instanceof ReviewFailure) throw error;
     throw new ReviewFailure("invalid", 400);
@@ -54,9 +59,10 @@ function reserve() {
   starts.push(now);
   return true;
 }
-type Save = (
+export type Save = ((
   payload: ReviewInput & Analysis & { file: string; model: string },
-) => Promise<{ id: string; created_at: string } | null>;
+  evidence?: Evidence,
+) => Promise<{ id: string; created_at: string } | null>) & { userId?: string };
 export function reviewHandlers(authorize: () => Promise<Save | null>) {
   async function GET() {
     if (!(await authorize())) return fail("unauthorized", 401);
@@ -84,23 +90,36 @@ export function reviewHandlers(authorize: () => Promise<Save | null>) {
         return fail("unsupported", 415);
       const session = await authorize();
       if (!session) return fail("unauthorized", 401);
-      const { file, ...input } = await readInput(request);
+      const { file, contextRepo, ...input } = await readInput(request);
       const key = process.env.GEMINI_API_KEY?.trim();
       if (!key) return fail("unavailable", 503);
       const model = process.env.GEMINI_MODEL?.trim() || defaultModel;
       if (!/^gemini-[a-z0-9.-]{1,90}$/.test(model)) return fail("model", 503);
       if (!reserve()) return fail("limited", 429);
-      const result = await geminiEngine(key, model).review(
+      const evidence =
+        contextRepo && session.userId
+          ? await retrieve(
+              session.userId,
+              contextRepo,
+              file + "\n" + input.code,
+              [],
+              undefined,
+              file,
+            )
+          : undefined;
+      const result = await geminiEngine(key, model, evidence).review(
         input,
         request.signal,
       );
-      const saved = await session({ ...input, file, model, ...result }).catch(
-        () => null,
-      );
+      const saved = await session(
+        { ...input, file, model, ...result },
+        evidence,
+      ).catch(() => null);
       if (!saved) return fail("storage", 503);
       return Response.json(
         {
           ...result,
+          ...(evidence ? { contextStatus: evidence.status } : {}),
           source: "gemini",
           model,
           id: saved.id,

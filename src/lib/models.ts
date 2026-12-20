@@ -39,7 +39,11 @@ export type Analysis = {
   spaceComplexity: string | null;
 };
 export type ReviewResult =
-  | ({ source: "gemini"; model: string } & Analysis)
+  | ({
+      source: "gemini";
+      model: string;
+      contextStatus?: import("./rag").Evidence["status"];
+    } & Analysis)
   | ({ source: "demo" } & Pick<Analysis, "score" | "findings">);
 export type Report = Snippet & { id: string; created: number } & ReviewResult;
 export type Repo = { name: string; language: Language; enabled: boolean };

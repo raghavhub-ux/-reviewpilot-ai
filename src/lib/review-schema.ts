@@ -54,6 +54,9 @@ export function analysisSchema(lines: number) {
 }
 export function responseSchema(lines: number) {
   return analysisSchema(lines).extend({
+    contextStatus: z
+      .enum(["used", "unavailable", "empty", "outdated"])
+      .optional(),
     id: z.uuid(),
     created: z.number().int().positive(),
     source: z.literal("gemini"),

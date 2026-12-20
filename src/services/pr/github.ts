@@ -11,6 +11,7 @@ export class Problem extends Error {
   }
 }
 export type Installation = Repository & {
+  rag_pr_enabled?: boolean;
   owner_id: number;
   installation_id: number;
   user_id: string;

@@ -6,6 +6,7 @@ import { messages, type ReviewError } from "./review-errors";
 export async function analyze(
   { code, language, file, repo }: Snippet,
   signal: AbortSignal,
+  contextRepo?: number,
 ): Promise<
   | { result: ReviewResult & { id: string; created: number } }
   | { error: ReviewError }
@@ -17,6 +18,7 @@ export async function analyze(
       body: JSON.stringify({
         code,
         language,
+        contextRepo,
         file: storedName({ repo, file }),
       }),
       signal,
