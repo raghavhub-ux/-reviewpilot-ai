@@ -9,6 +9,7 @@ import {
   Sparkles,
   FlaskConical,
 } from "lucide-react";
+import { ContextPicker } from "./repository-context";
 import { Heading } from "@/components/workspace/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +36,7 @@ const Monaco = dynamic(() => import("@/components/workspace/monaco"), {
 export function ReviewEditor({ initialInput }: { initialInput: Snippet }) {
   const { data, update, base } = useDemo();
   const router = useRouter();
+  const [contextRepo, choose] = useState<number>();
   const [input, setInput] = useState(initialInput);
   const github = !base && input.repo.includes("/");
   const [busy, setBusy] = useState(false);
@@ -89,7 +91,11 @@ export function ReviewEditor({ initialInput }: { initialInput: Snippet }) {
       active.current = request;
       const response = await analyze(
         input,
-        AbortSignal.any([request.signal, AbortSignal.timeout(70000)]),
+        AbortSignal.any([
+          request.signal,
+          AbortSignal.timeout(contextRepo ? 95000 : 70000),
+        ]),
+        contextRepo,
       );
       if (request.signal.aborted) return;
       active.current = null;
@@ -186,6 +192,14 @@ export function ReviewEditor({ initialInput }: { initialInput: Snippet }) {
           </>
         )}
       </div>
+      {!base && (
+        <ContextPicker
+          repo={input.repo}
+          value={contextRepo}
+          onChange={choose}
+          busy={busy}
+        />
+      )}
       {busy && live && (
         <div
           className="panel flex flex-wrap gap-3 items-center p-4 border-primary/40"

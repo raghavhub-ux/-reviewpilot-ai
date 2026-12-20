@@ -73,7 +73,7 @@ export default function History() {
           value={date}
           onChange={(e) => setDate(e.target.value)}
         />
-        {base && (
+        {base && data.reports.some((r) => r.source === "gemini") && (
           <select
             aria-label="Review source"
             className="control"

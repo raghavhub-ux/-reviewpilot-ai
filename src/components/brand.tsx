@@ -9,8 +9,10 @@ export function Mark({ size = 32 }: { size?: number }) {
       aria-hidden
       className="text-primary"
     >
-      <path d="M1 16 33 1 21 33 15 21 28 6 12 19Z" />
-      <path fill="#32b6ca" d="m12 21 2 5-6 5z" />
+      <path d="M1 14 33 3 13 18Z" />
+      <path fill="#119c9c" d="M13 18 33 3 15 26Z" />
+      <path fill="#32b6ca" d="M15 26 17 20 21 23Z" />
+      <path d="M17 20 33 3 26 30Z" />
     </svg>
   );
 }

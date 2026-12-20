@@ -1,22 +1,12 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
+import { admin } from "@/lib/supabase/admin";
+export { admin };
+import { retrieve, persist } from "../rag/retrieve";
 import { defaultModel, reviewChanges } from "../gemini";
 import { access, changes, getPull, Problem, type Installation } from "./github";
 import { context } from "./patch";
+import { reserveUsage, UsageError, type UsageTicket } from "../billing/usage";
 
-export function admin() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY,
-    url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!key || !url)
-    throw new Problem("Configure the Day 5 database and server key.", 503);
-  return createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
-}
 export async function processOne(target?: string) {
   const db = admin();
   const { data: job } = await db
@@ -46,6 +36,8 @@ export async function processOne(target?: string) {
       .eq("lease", job.lease)
       .throwOnError();
   };
+  let ticket: UsageTicket | undefined;
+  let completed = false;
   try {
     const { data: repo } = await db
       .from("github_repositories")
@@ -79,7 +71,28 @@ export async function processOne(target?: string) {
     const key = process.env.GEMINI_API_KEY,
       model = process.env.GEMINI_MODEL?.trim() || defaultModel;
     if (!key) throw new Problem("Configure Gemini before retrying.", 400);
-    const report = await reviewChanges(files, key, model);
+    ticket = await reserveUsage(job.user_id, "pr");
+    const evidence = repo.rag_pr_enabled
+      ? await retrieve(
+          job.user_id,
+          repo.id,
+          files
+            .map(
+              (f) =>
+                f.path +
+                " " +
+                f.lines
+                  .filter((l) => l.added)
+                  .map((l) => l.text)
+                  .join("\n")
+                  .slice(0, 500),
+            )
+            .join("\n"),
+          files.map((f) => f.path),
+          p.base_sha,
+        )
+      : undefined;
+    const report = await reviewChanges(files, key, model, evidence);
     const current = await getPull(git, job.number);
     if (
       current.sha !== job.sha ||
@@ -93,7 +106,7 @@ export async function processOne(target?: string) {
       );
       return true;
     }
-    await db
+    const { data: reviewId } = await db
       .rpc("finish_pr", {
         j: job.id,
         l: job.lease,
@@ -105,7 +118,17 @@ export async function processOne(target?: string) {
         },
       })
       .throwOnError();
+    completed = Boolean(reviewId);
+    if (reviewId && evidence)
+      await persist(job.user_id, reviewId, evidence, true).catch(() => null);
   } catch (e) {
+    if (e instanceof UsageError) {
+      await mark(
+        e.status === 503 && job.attempts < 3 ? "queued" : "failed",
+        e.message,
+      );
+      return true;
+    }
     const retry =
       job.attempts < 3 &&
       (!(e instanceof Problem) || e.status >= 500 || e.status === 429);
@@ -115,6 +138,11 @@ export async function processOne(target?: string) {
         ? e.message
         : "Review failed. Check Gemini and database settings.",
     );
+  } finally {
+    if (ticket)
+      await ticket
+        .finish(completed)
+        .catch(() => console.error("PR review usage finalization failed"));
   }
   return true;
 }

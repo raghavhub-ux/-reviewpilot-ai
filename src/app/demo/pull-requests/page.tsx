@@ -69,6 +69,14 @@ export default function PullRequests() {
                 {p.branch}
               </span>
             </div>
+            {p.id === pulls[0].id && (
+              <Link
+                href="/demo/compare"
+                className="text-primary hover:underline text-sm"
+              >
+                Compare fixes
+              </Link>
+            )}
             <Button asChild variant="outline">
               <Link href={"/demo/editor?pr=" + p.id}>Review change</Link>
             </Button>

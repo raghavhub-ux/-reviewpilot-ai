@@ -32,7 +32,7 @@ function highlight(line: string) {
       const color = /^['"]/.test(token)
         ? "text-emerald-700 dark:text-emerald-300"
         : /^(any|null|true|false|void)$/.test(token)
-          ? "text-orange-500 dark:text-orange-300"
+          ? "text-orange-700 dark:text-orange-300"
           : /^(import|export|from|async|await|function|const|var|return|if|def|class|func|fn|let|package|public|static)$/.test(
                 token,
               )
@@ -69,7 +69,7 @@ export function CodeView({
                 issue && severityStyle[issue.severity].bg,
               )}
             >
-              <span className="inline-block w-12 mr-5 text-right text-muted-foreground/70 select-none">
+              <span className="inline-block w-12 mr-5 text-right text-muted-foreground select-none">
                 {i + 1}
               </span>
               {line.length < 1500 ? highlight(line) : line}

@@ -45,8 +45,12 @@ export const config = {
     "/editor/:path*",
     "/history/:path*",
     "/analytics/:path*",
+    "/api/analytics",
+    "/billing/:path*",
+    "/api/billing",
     "/reviews/:path*",
     "/reset-password",
     "/api/review",
+    "/api/rag",
   ],
 };

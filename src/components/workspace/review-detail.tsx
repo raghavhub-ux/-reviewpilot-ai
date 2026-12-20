@@ -1,4 +1,5 @@
 "use client";
+import { ReviewSources } from "./repository-context";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { GitCompareArrows } from "lucide-react";
@@ -60,6 +61,7 @@ export function ReviewDetail({ report }: { report: Report }) {
           )}
         </div>
       </section>
+      {ai && <ReviewSources id={report.id} status={report.contextStatus} />}
       <div className="grid xl:grid-cols-[minmax(0,55%)_minmax(0,1fr)] gap-5 items-start">
         <section className="panel min-w-0 overflow-hidden">
           <div className="flex items-center p-3 gap-2 border-b justify-between">

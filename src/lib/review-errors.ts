@@ -1,5 +1,9 @@
 // Only these messages are rendered. Never forward provider diagnostics to the browser.
 export const messages = {
+  monthly_quota:
+    "All monthly credits are used or reserved. Check your usage in Billing.",
+  metering:
+    "We couldn't confirm your monthly allowance. Please try again later.",
   storage: "Could not confirm storage. Check history before retrying.",
   unauthorized: "Sign in again to run a Gemini review.",
   invalid: "Choose a supported language and enter non-empty code.",

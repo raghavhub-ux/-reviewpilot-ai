@@ -1,7 +1,15 @@
+import { z } from "zod";
+import type { Evidence } from "@/lib/rag";
+import { retrieve } from "./rag/retrieve";
 import type { ReviewInput, Analysis } from "@/lib/models";
 import { defaultModel, geminiEngine, ReviewFailure } from "@/services/gemini";
 import { exceedsLimit, requestSchema } from "@/lib/review-schema";
 import type { ReviewError } from "@/lib/review-errors";
+import {
+  reserveUsage,
+  UsageError,
+  type UsageTicket,
+} from "@/services/billing/usage";
 
 const headers = { "Cache-Control": "no-store" };
 const maxBytes = 310000; // Includes JSON escaping for 50,000 UTF-16 code units.
@@ -10,7 +18,8 @@ function fail(error: ReviewError, status: number) {
     { error },
     {
       status,
-      headers: status === 429 ? { ...headers, "Retry-After": "60" } : headers,
+      headers:
+        error === "limited" ? { ...headers, "Retry-After": "60" } : headers,
     },
   );
 }
@@ -36,7 +45,9 @@ async function readInput(request: Request) {
     const json = JSON.parse(body + decoder.decode());
     if (typeof json?.code === "string" && exceedsLimit(json.code))
       throw new ReviewFailure("too_large", 413);
-    return requestSchema.parse(json);
+    return requestSchema
+      .extend({ contextRepo: z.int().positive().optional() })
+      .parse(json);
   } catch (error) {
     if (error instanceof ReviewFailure) throw error;
     throw new ReviewFailure("invalid", 400);
@@ -54,10 +65,14 @@ function reserve() {
   starts.push(now);
   return true;
 }
-type Save = (
+export type Save = (
   payload: ReviewInput & Analysis & { file: string; model: string },
+  evidence?: Evidence,
 ) => Promise<{ id: string; created_at: string } | null>;
-export function reviewHandlers(authorize: () => Promise<Save | null>) {
+export function reviewHandlers(
+  authorize: () => Promise<{ userId: string; save: Save } | null>,
+  meter = reserveUsage,
+) {
   async function GET() {
     if (!(await authorize())) return fail("unauthorized", 401);
     return Response.json(
@@ -66,6 +81,8 @@ export function reviewHandlers(authorize: () => Promise<Save | null>) {
     );
   }
   async function POST(request: Request) {
+    let ticket: UsageTicket | undefined;
+    let completed = false;
     try {
       const origin = request.headers.get("origin");
       const host = request.headers.get("host") ?? new URL(request.url).host;
@@ -84,23 +101,37 @@ export function reviewHandlers(authorize: () => Promise<Save | null>) {
         return fail("unsupported", 415);
       const session = await authorize();
       if (!session) return fail("unauthorized", 401);
-      const { file, ...input } = await readInput(request);
+      const { file, contextRepo, ...input } = await readInput(request);
       const key = process.env.GEMINI_API_KEY?.trim();
       if (!key) return fail("unavailable", 503);
       const model = process.env.GEMINI_MODEL?.trim() || defaultModel;
       if (!/^gemini-[a-z0-9.-]{1,90}$/.test(model)) return fail("model", 503);
       if (!reserve()) return fail("limited", 429);
-      const result = await geminiEngine(key, model).review(
+      ticket = await meter(session.userId, "file");
+      const evidence =
+        contextRepo && session.userId
+          ? await retrieve(
+              session.userId,
+              contextRepo,
+              file + "\n" + input.code,
+              [],
+              undefined,
+              file,
+            )
+          : undefined;
+      const result = await geminiEngine(key, model, evidence).review(
         input,
         request.signal,
       );
-      const saved = await session({ ...input, file, model, ...result }).catch(
-        () => null,
-      );
+      const saved = await session
+        .save({ ...input, file, model, ...result }, evidence)
+        .catch(() => null);
       if (!saved) return fail("storage", 503);
+      completed = true;
       return Response.json(
         {
           ...result,
+          ...(evidence ? { contextStatus: evidence.status } : {}),
           source: "gemini",
           model,
           id: saved.id,
@@ -109,8 +140,19 @@ export function reviewHandlers(authorize: () => Promise<Save | null>) {
         { headers },
       );
     } catch (error) {
+      if (error instanceof UsageError)
+        return fail(
+          error.status === 429 ? "monthly_quota" : "metering",
+          error.status,
+        );
       if (error instanceof ReviewFailure) return fail(error.code, error.status);
       return fail("upstream", 502);
+    } finally {
+      // A saved review remains successful even if finalizing the reservation needs reconciliation.
+      if (ticket)
+        await ticket
+          .finish(completed)
+          .catch(() => console.error("File review usage finalization failed"));
     }
   }
 

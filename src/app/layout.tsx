@@ -6,11 +6,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "ReviewPilot AI — AI-powered code reviews",
+    default: "ReviewPilot AI",
     template: "%s · ReviewPilot AI",
   },
-  description:
-    "Review code, explore findings, and track quality across repositories in the ReviewPilot AI demo.",
+  description: "AI code reviews for snippets and GitHub pull requests.",
+  robots: { index: false, follow: false },
 };
 export default function RootLayout({
   children,

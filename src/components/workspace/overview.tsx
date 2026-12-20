@@ -98,6 +98,18 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
   ];
   return (
     <>
+      {base && !analytics && (
+        <Link
+          href="/demo/compare"
+          className="flex flex-wrap items-center gap-2 bg-primary/5 border border-primary/20 rounded-xl p-4 text-sm hover:border-primary"
+        >
+          <FileCheck2 className="text-primary" size={18} />
+          Sample PR #248 · Authentication{" "}
+          <span className="ml-auto text-primary flex gap-2 items-center">
+            Compare fixes <ArrowRight size={15} />
+          </span>
+        </Link>
+      )}
       <Heading
         title={analytics ? "Analytics" : "Dashboard"}
         description={
@@ -107,7 +119,7 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
         }
       >
         <div className="flex flex-wrap gap-2">
-          {base && (
+          {base && data.reports.some((r) => r.source === "gemini") && (
             <select
               aria-label="Review source"
               className="control"
