@@ -123,8 +123,8 @@ export default function Settings() {
           <section className="panel p-5 sm:p-6">
             <h2 className="font-semibold">Tab storage</h2>
             <p className="muted my-3">
-              Clear all Gemini and demo reviews and restore the sample
-              workspace. The color theme is preserved.
+              Clear local changes in this tab and restore the sample workspace.
+              The color theme is preserved.
             </p>
             <Dialog>
               <DialogTrigger asChild>

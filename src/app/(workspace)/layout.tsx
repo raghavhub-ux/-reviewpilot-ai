@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { account } from "@/lib/supabase/server";
 import { Shell } from "@/components/workspace/shell";
 import { AccountProvider } from "@/demo/provider";
+export const metadata = { title: "Workspace" };
 export default async function Layout({
   children,
 }: {

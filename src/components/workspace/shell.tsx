@@ -194,7 +194,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <span className="muted hidden sm:block">
             Workspace /{" "}
             {links.find((l) => base + l.href === path)?.name ??
-              "Review results"}
+              (path === "/demo/compare" ? "Compare fixes" : "Review results")}
           </span>
           <span
             className={cn(
@@ -206,7 +206,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           >
             {mock ? (
               <>
-                <FlaskConical size={14} /> Demo mode · Mock data
+                <FlaskConical size={14} /> Demo mode{" "}
+                <span className="hidden md:inline">· Local data</span>
               </>
             ) : (
               <>
@@ -215,6 +216,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </>
             )}
           </span>
+          {mock && (
+            <Link
+              className="text-xs font-medium text-primary hover:underline sm:text-sm"
+              href="/signup"
+            >
+              Sign up
+            </Link>
+          )}
           <ThemeButton />
         </header>
         <main
