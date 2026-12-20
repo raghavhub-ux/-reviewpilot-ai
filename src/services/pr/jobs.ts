@@ -80,6 +80,19 @@ export async function processOne(target?: string) {
       model = process.env.GEMINI_MODEL?.trim() || defaultModel;
     if (!key) throw new Problem("Configure Gemini before retrying.", 400);
     const report = await reviewChanges(files, key, model);
+    const current = await getPull(git, job.number);
+    if (
+      current.sha !== job.sha ||
+      current.base_sha !== p.base_sha ||
+      current.draft ||
+      (!job.manual && current.state !== "open")
+    ) {
+      await mark(
+        "skipped",
+        "Changes arrived during analysis. Refresh the pull request.",
+      );
+      return true;
+    }
     await db
       .rpc("finish_pr", {
         j: job.id,

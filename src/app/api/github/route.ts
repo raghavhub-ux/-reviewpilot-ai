@@ -72,7 +72,8 @@ function limit(user: string) {
 }
 async function handle(req: Request) {
   if (
-    req.headers.get("origin") !== new URL(req.url).origin ||
+    req.headers.get("origin") !==
+      new URL(process.env.REVIEWPILOT_URL || req.url).origin ||
     req.headers.get("content-type")?.split(";")[0] !== "application/json"
   )
     throw new Problem("Same-origin JSON required.", 403);
@@ -239,7 +240,7 @@ async function handle(req: Request) {
     .eq("sha", pull.sha)
     .eq("base_sha", pull.base_sha)
     .order("created_at", { ascending: false })
-    .order("position", { referencedTable: "pr_findings" })
+    .order("position", { referencedTable: "findings" })
     .limit(1)
     .maybeSingle<Review>()
     .throwOnError();

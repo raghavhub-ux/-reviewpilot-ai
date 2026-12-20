@@ -7,6 +7,26 @@ export async function server() {
   if (!options) return null;
   const jar = await cookies();
   return createServerClient(options.url, options.key, {
+    // Strip the OAuth provider credentials before Supabase SSR persists the session.
+    // Repository access exclusively uses server-side GitHub App installations.
+    global: {
+      async fetch(input, init) {
+        const response = await fetch(input, init);
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+        );
+        if (
+          !response.ok ||
+          !url.pathname.endsWith("/auth/v1/token") ||
+          url.searchParams.get("grant_type") !== "pkce"
+        )
+          return response;
+        const session = await response.json();
+        delete session.provider_token;
+        delete session.provider_refresh_token;
+        return Response.json(session);
+      },
+    },
     cookieOptions: options.cookieOptions,
     cookies: {
       getAll: () => jar.getAll(),

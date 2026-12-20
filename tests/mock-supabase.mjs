@@ -51,6 +51,12 @@ createServer(async (req, res) => {
     if (body.password !== "test-only" && body.auth_code !== "mock-code")
       return send({ message: "Bad login" }, 400);
     return send({
+      ...(body.auth_code
+        ? {
+            provider_token: "discard-fixture",
+            provider_refresh_token: "discard-fixture",
+          }
+        : {}),
       access_token: access,
       refresh_token: "mock-refresh",
       token_type: "bearer",
@@ -71,6 +77,7 @@ createServer(async (req, res) => {
     preferences = { ...preferences, ...body };
     return send(preferences);
   }
-  if (path.endsWith("/pr_reviews") || path.endsWith("/code_reviews")) return send([]);
+  if (path.endsWith("/pr_reviews") || path.endsWith("/code_reviews"))
+    return send([]);
   send({}, 404);
 }).listen(3201, "127.0.0.1");

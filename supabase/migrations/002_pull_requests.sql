@@ -86,6 +86,12 @@ begin
  return result;
 end $$;
 
+-- Keep a rolling, process-independent budget even for repeated manual reviews.
+create table public.pr_attempts(started_at timestamptz not null default now());
+alter table public.pr_attempts enable row level security;
+revoke all on public.pr_attempts from public,anon,authenticated;
+grant select,insert,delete on public.pr_attempts to service_role;
+
 create function public.claim_pr(target uuid default null)
  returns setof public.review_jobs language plpgsql set search_path=public,pg_temp as $$
 begin
@@ -93,11 +99,13 @@ begin
  perform pg_advisory_xact_lock(527109);
  update review_jobs set status='failed',message='Worker timed out',lease=null
  where status='running' and attempts>=3 and due<=now();
- if (select count(*) from review_jobs where attempts>0 and updated_at>now()-interval '1 minute')>=12 then return; end if;
+ delete from pr_attempts where started_at<=now()-interval '1 minute';
+ if (select count(*) from pr_attempts)>=12 then return; end if;
  return query update review_jobs set status='running',attempts=attempts+1,lease=gen_random_uuid(),
  due=now()+interval '4 minutes',message=null
  where id=(select id from review_jobs where (target is null or id=target) and due<=now()
  and status in ('queued','running') order by due limit 1 for update skip locked) returning *;
+ if found then insert into pr_attempts default values; end if;
 end $$;
 
 create function public.finish_pr(j uuid,l uuid,p jsonb) returns uuid language plpgsql set search_path=public,pg_temp as $$

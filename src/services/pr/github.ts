@@ -248,6 +248,13 @@ export async function changes(git: Client, p: Pull): Promise<Change[]> {
         : "",
   }));
 }
+function sourceLanguage(path: string) {
+  const ext = path
+    .split(".")
+    .pop()
+    ?.replace(/^([jt]s)x$/, "$1");
+  return Object.entries(languages).find(([, value]) => value === ext)?.[0];
+}
 export async function browse(git: Client, path: string) {
   const data = await git<
     | { type: string; path: string }[]
@@ -260,17 +267,13 @@ export async function browse(git: Client, path: string) {
     return {
       entries: data
         .filter(
-          (f) => f.type === "dir" || (f.type === "file" && safePath(f.path)),
+          (f) =>
+            f.type === "dir" ||
+            (f.type === "file" && sourceLanguage(f.path) && safePath(f.path)),
         )
         .map(({ type, path }) => ({ type, path })),
     };
-  const ext = path
-    .split(".")
-    .pop()
-    ?.replace(/^([jt]s)x$/, "$1");
-  const language = Object.entries(languages).find(
-    ([, value]) => value === ext,
-  )?.[0];
+  const language = sourceLanguage(path);
   if (
     !language ||
     data.type !== "file" ||
