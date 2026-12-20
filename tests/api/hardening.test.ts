@@ -232,3 +232,37 @@ test("metered review forwards the ticket only to storage and avoids a second com
   assert.deepEqual(seen, [id]);
   assert.equal(finalized, 0);
 });
+
+test("Auth refresh errors preserve session status without forwarding provider diagnostics", async (t) => {
+  const { databaseFetch } = await import("../../src/lib/supabase/transport");
+  let code = "session_not_found";
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: RequestInfo | URL, init?: RequestInit) => {
+      assert.equal(init?.cache, "no-store");
+      assert.ok(init?.signal);
+      return Response.json(
+        { code, message: "private diagnostic", details: "private content" },
+        { status: 401 },
+      );
+    },
+  );
+  const auth = "https://db.example/auth/v1/token?grant_type=refresh_token";
+  const failure = await databaseFetch(auth);
+  assert.equal(failure.status, 401);
+  assert.deepEqual(await failure.json(), {
+    message: "Authentication request failed.",
+    error_code: code,
+  });
+  code = "private diagnostic";
+  assert.doesNotMatch(await (await databaseFetch(auth)).text(), /private/);
+  assert.equal(
+    (
+      await (
+        await databaseFetch("https://db.example/rest/v1/code_reviews")
+      ).json()
+    ).details,
+    "private content",
+  );
+});
