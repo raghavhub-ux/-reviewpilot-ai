@@ -1,3 +1,4 @@
+import { databaseFetch } from "./transport";
 import { rememberGitHub } from "./github-session";
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
@@ -12,7 +13,7 @@ export async function server() {
     // Only the read-only file browser uses the short-lived provider grant.
     global: {
       async fetch(input, init) {
-        const response = await fetch(input, init);
+        const response = await databaseFetch(input, init);
         const url = new URL(
           input instanceof Request ? input.url : String(input),
         );

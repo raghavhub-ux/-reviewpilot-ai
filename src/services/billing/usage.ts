@@ -1,9 +1,12 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
+import { admin } from "@/lib/supabase/admin";
 import { z } from "zod";
 
 export type UsageKind = "file" | "pr" | "insight";
-export type UsageTicket = { finish(success: boolean): Promise<void> };
+export type UsageTicket = {
+  id?: string;
+  finish(success: boolean): Promise<void>;
+};
 const count = z.number().int().nonnegative();
 const snapshot = z.object({
   plan: z.enum(["free", "pro"]),
@@ -50,17 +53,8 @@ export function usageLimits() {
 // Use a service client without browser cookies or user-controlled credentials.
 // Callers derive the account exclusively from Supabase auth or the claimed PR job.
 export function billingDb() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  if (!key || !url) throw new UsageError();
   try {
-    return createClient(url, key, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
-    });
+    return admin();
   } catch {
     throw new UsageError();
   }
@@ -105,6 +99,7 @@ export async function reserveUsage(
   const ticket = z.uuid().safeParse(data);
   if (!ticket.success) throw new UsageError();
   return {
+    id: ticket.data,
     async finish(success: boolean) {
       try {
         const result = await db.rpc("finish_billing_usage", {

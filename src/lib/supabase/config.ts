@@ -5,11 +5,16 @@ export function config() {
     return null;
   const parsed = new URL(url);
   if (
-    parsed.protocol !== "https:" &&
-    !(
-      parsed.protocol === "http:" &&
-      ["localhost", "127.0.0.1"].includes(parsed.hostname)
-    )
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    parsed.hash ||
+    parsed.pathname !== "/" ||
+    (parsed.protocol !== "https:" &&
+      !(
+        parsed.protocol === "http:" &&
+        ["localhost", "127.0.0.1"].includes(parsed.hostname)
+      ))
   )
     return null;
   return {
@@ -19,8 +24,11 @@ export function config() {
       sameSite: "lax" as const,
       secure:
         typeof window === "undefined"
-          ? process.env.NODE_ENV === "production" &&
-            parsed.protocol === "https:"
+          ? process.env.REVIEWPILOT_URL
+            ? !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(
+                process.env.REVIEWPILOT_URL,
+              )
+            : process.env.NODE_ENV === "production"
           : window.location.protocol === "https:",
     },
   };

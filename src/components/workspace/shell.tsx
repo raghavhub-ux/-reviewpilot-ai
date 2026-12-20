@@ -1,5 +1,5 @@
 "use client";
-import { browser } from "@/lib/supabase/browser";
+import { signOut } from "@/lib/supabase/browser";
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -120,11 +120,7 @@ function Sidebar({
             onClick={async () => {
               setBusy(true);
               try {
-                const { error } = await browser().auth.signOut({
-                  scope: "local",
-                });
-                if (error) throw error;
-                location.replace("/login");
+                await signOut();
               } catch {
                 setError(true);
                 setBusy(false);

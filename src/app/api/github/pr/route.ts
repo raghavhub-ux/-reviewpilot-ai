@@ -1,3 +1,4 @@
+import { rollingLimit, localRequest } from "@/services/http";
 import { after } from "next/server";
 import { z } from "zod";
 import { account } from "@/lib/supabase/server";
@@ -50,26 +51,17 @@ const input = z
       .optional(),
   })
   .strict();
-const calls = new Map<string, number[]>();
-function limit(user: string) {
-  const cutoff = Date.now() - 60000;
-  for (const [k, times] of calls)
-    if (times[times.length - 1] < cutoff) calls.delete(k);
-  const times = (calls.get(user) ?? []).filter((t) => t > cutoff);
-  if (times.length >= 60) throw new Problem("Try again in a minute.", 429);
-  calls.set(user, [...times, Date.now()]);
-}
+const allow = rollingLimit();
 async function handle(req: Request) {
   if (
-    req.headers.get("origin") !==
-      new URL(process.env.REVIEWPILOT_URL || req.url).origin ||
+    !localRequest(req, true) ||
     req.headers.get("content-type")?.split(";")[0] !== "application/json"
   )
     throw new Problem("Same-origin JSON required.", 403);
   const session = await account();
   if (!session) throw new Problem("Sign in to continue.", 401);
   const uid = session.user.id;
-  limit(uid);
+  if (!allow(uid, 60)) throw new Problem("Try again in a minute.", 429);
   const body = input.parse(JSON.parse((await readBytes(req, 4096)).toString()));
   const { action, repo, number: n } = body;
   const db = admin();

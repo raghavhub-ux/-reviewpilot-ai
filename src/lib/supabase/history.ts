@@ -1,6 +1,6 @@
 import { readName } from "../github";
 import { browser } from "./browser";
-import type { Report, Finding, Language } from "../models";
+import type { Report, Finding, Language, ReviewSummary } from "../models";
 
 type Stored = {
   id: string;
@@ -33,6 +33,28 @@ export function toReport(row: Stored): Report {
     findings: row.review_findings.sort((a, b) => a.position - b.position),
   };
 }
+export async function loadReport(
+  userId: string,
+  id: string,
+  signal: AbortSignal,
+) {
+  const { data } = await browser()
+    .from("code_reviews")
+    .select(
+      "id,filename,language,created_at,model,original_code,improved_code,summary,score,time_complexity,space_complexity,review_findings(position,line,severity,title,detail,fix)",
+    )
+    .eq("user_id", userId)
+    .eq("id", id)
+    .limit(1)
+    .abortSignal(signal)
+    .returns<Stored[]>()
+    .throwOnError();
+  return data[0]?.id === id ? toReport(data[0]) : null;
+}
+type StoredSummary = Pick<
+  Stored,
+  "id" | "filename" | "language" | "created_at" | "summary" | "score"
+> & { review_findings: ReviewSummary["findings"] };
 export async function loadAccount(userId: string) {
   const db = browser();
   const init = await db.rpc("ensure_workspace");
@@ -46,21 +68,37 @@ export async function loadAccount(userId: string) {
       .single(),
   ]);
   if (!profile.data || !preferences.data) throw Error("Workspace unavailable");
-  const reports: Report[] = [];
+  const reports: ReviewSummary[] = [];
   // Page through the entire history, including older reviews beyond the API row limit.
+  let total: number | null = null;
   for (let offset = 0; ;) {
-    const { data, error } = await db
+    const { data, error, count } = await db
       .from("code_reviews")
-      .select("*,review_findings(position,line,severity,title,detail,fix)")
+      .select(
+        "id,filename,language,created_at,summary,score,review_findings(severity,title)",
+        offset === 0 ? { count: "exact" } : {},
+      )
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .order("id")
-      .range(offset, offset + 49)
-      .returns<Stored[]>();
+      .range(offset, offset + 199)
+      .returns<StoredSummary[]>();
     if (error) throw error;
     if (!data.length) break;
-    reports.push(...data.map(toReport));
+    for (const row of data)
+      reports.push({
+        id: row.id,
+        ...readName(row.filename),
+        source: "gemini",
+        language: row.language,
+        created: Date.parse(row.created_at),
+        score: row.score,
+        summary: row.summary,
+        findings: row.review_findings,
+      });
     offset += data.length;
+    if (count !== null) total = count;
+    if (total !== null && offset >= total) break;
   }
   return {
     name: String(profile.data.display_name),

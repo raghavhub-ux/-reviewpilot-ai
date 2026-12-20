@@ -4,7 +4,7 @@ import { useState } from "react";
 import { browser } from "@/lib/supabase/browser";
 import Link from "next/link";
 import { ArrowUpRight, FileCode2, Plus } from "lucide-react";
-import type { Report } from "@/lib/models";
+import type { HistoryItem } from "@/lib/models";
 import { Button } from "../ui/button";
 export function Heading({
   title,
@@ -42,13 +42,13 @@ export function ReviewList({
   items,
   deletable = false,
 }: {
-  items: Report[];
+  items: HistoryItem[];
   deletable?: boolean;
 }) {
   const { base, userId, data, update } = useDemo();
   const [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
-  async function remove(item: Report) {
+  async function remove(item: HistoryItem) {
     if (!confirm("Permanently delete " + item.file + " and its findings?"))
       return;
     setBusy(true);

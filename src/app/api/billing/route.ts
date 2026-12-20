@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { account } from "@/lib/supabase/server";
 import type { BillingView } from "@/lib/billing";
 import {
@@ -6,7 +7,7 @@ import {
   getUsage,
   usageLimits,
 } from "@/services/billing/usage";
-import { reply, rawBody } from "@/services/billing/http";
+import { reply, rawBody, rollingLimit, localRequest } from "@/services/http";
 import {
   stripeSetup,
   monthlyPrice,
@@ -17,6 +18,8 @@ import {
 } from "@/services/billing/stripe";
 export const runtime = "nodejs";
 
+const allow = rollingLimit();
+const actionSchema = z.strictObject({ action: z.enum(["checkout", "portal"]) });
 async function accountRow(id: string) {
   const { data } = await billingDb()
     .from("billing_accounts")
@@ -65,6 +68,8 @@ export async function GET() {
   try {
     const auth = await account();
     if (!auth) return denied();
+    if (!allow("read:" + auth.user.id, 30))
+      return reply({ error: "Wait a minute before refreshing billing." }, 429);
     const limits = usageLimits();
     if (!billingEnabled())
       return reply({
@@ -105,30 +110,24 @@ export async function POST(request: Request) {
     if (!auth) return denied();
     const setup = stripeSetup();
     if (!setup) return unavailable();
-    if (
-      request.headers.get("origin") !== setup.origin ||
-      ["cross-site", "same-site"].includes(
-        request.headers.get("sec-fetch-site") ?? "",
-      )
-    )
+    if (!localRequest(request, true))
       return reply({ error: "Start this action from your billing page." }, 403);
     if (
       request.headers.get("content-type")?.split(";")[0] !== "application/json"
     )
       return reply({ error: "Use JSON." }, 415);
     const body = await rawBody(request, 512);
-    let input;
-    try {
-      input = JSON.parse(body?.toString("utf8") ?? "");
-    } catch {
+    if (!body)
+      return reply({ error: "Missing or oversized billing request." }, 413);
+    const parsed = actionSchema.safeParse(JSON.parse(body.toString("utf8")));
+    if (!parsed.success)
       return reply({ error: "Invalid billing action." }, 400);
-    }
-    if (
-      !input ||
-      Object.keys(input).length !== 1 ||
-      !["checkout", "portal"].includes(input.action)
-    )
-      return reply({ error: "Invalid billing action." }, 400);
+    const input = parsed.data;
+    if (!allow("write:" + auth.user.id, 6))
+      return reply(
+        { error: "Wait a minute before opening another session." },
+        429,
+      );
     const user = auth.user;
     const row = await accountRow(user.id);
     if (input.action === "portal") {
@@ -143,6 +142,8 @@ export async function POST(request: Request) {
       (await ensureCustomer(setup, user.id, user.email));
     return reply({ url: await openCheckout(setup, customer, user.id) });
   } catch (error) {
+    if (error instanceof SyntaxError)
+      return reply({ error: "Invalid billing action." }, 400);
     if (error instanceof HasSubscription)
       return reply(
         {

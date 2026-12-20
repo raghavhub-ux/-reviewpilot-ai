@@ -79,6 +79,7 @@ export async function openCheckout(
   ]);
   // A return from Checkout can arrive before the webhook. Check Stripe too.
   if (
+    open.has_more ||
     subscriptions.has_more ||
     subscriptions.data.some(
       (s) => !["canceled", "incomplete_expired"].includes(s.status),
@@ -156,7 +157,14 @@ export async function eventUpdate(event: Stripe.Event, setup: Setup) {
     throw Error("Invalid Stripe account");
   const item = sub.items.data.find((line) => line.price.id === setup.price);
   const end = item?.current_period_end;
-  const valid = !!item && !!end && item.quantity === 1 && !sub.pause_collection;
+  const valid =
+    !!item &&
+    !!end &&
+    item.quantity === 1 &&
+    !sub.pause_collection &&
+    !item.price.livemode &&
+    !sub.items.has_more &&
+    sub.items.data.length === 1;
   return {
     userId: sub.metadata.user_id,
     update: {
