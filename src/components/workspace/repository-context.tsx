@@ -23,7 +23,7 @@ export function useIndexes() {
       .catch(() => {
         if (!c.signal.aborted)
           setError(
-            "Unable to check repository indexes. Check access and migration 003.",
+            "Unable to check repository indexes. Check access and migrations through 005.",
           );
       });
     return () => c.abort();

@@ -107,7 +107,8 @@ export async function processOne(target?: string) {
       return true;
     }
     const { data: reviewId } = await db
-      .rpc("finish_pr", {
+      .rpc(ticket.id ? "finish_metered_pr" : "finish_pr", {
+        ...(ticket.id ? { p_ticket: ticket.id } : {}),
         j: job.id,
         l: job.lease,
         p: {
@@ -139,7 +140,7 @@ export async function processOne(target?: string) {
         : "Review failed. Check Gemini and database settings.",
     );
   } finally {
-    if (ticket)
+    if (ticket && !(completed && ticket.id))
       await ticket
         .finish(completed)
         .catch(() => console.error("PR review usage finalization failed"));

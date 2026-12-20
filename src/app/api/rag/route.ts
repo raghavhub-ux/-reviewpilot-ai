@@ -30,7 +30,7 @@ function fail(e: unknown) {
   return send(
     {
       error:
-        "Check the RAG configuration, GitHub installation and migration 003.",
+        "Check the RAG configuration, GitHub installation and migrations through 005.",
     },
     503,
   );
@@ -56,43 +56,25 @@ export async function GET(request: Request) {
     const c = settings();
     if (!c) return send({ enabled: false, indexes: [] });
     const db = admin();
+    type Status = Repo & {
+      latest: IndexState | null;
+      ready:
+        | (IndexState & {
+            id: string;
+            index_name: string;
+            model_version: string;
+          })
+        | null;
+      pending: boolean;
+    };
     const { data: repos } = await db
-      .from("github_repositories")
-      .select()
-      .eq("user_id", user)
-      .order("full_name")
-      .returns<Repo[]>()
+      .rpc("rag_status", { p_owner: user })
+      .returns<Status[]>()
       .throwOnError();
     const indexes = [];
     let counts: Record<string, { recordCount: number }> | undefined;
     for (const r of repos) {
-      const query = () =>
-        db
-          .from("rag_jobs")
-          .select(
-            "id,status,commit_sha,updated_at,cursor,total,chunks,files,reused,message",
-          )
-          .eq("repo_id", r.id)
-          .eq("user_id", user);
-      const [{ data: ready }, { data: latest }, { data: pending }] =
-        await Promise.all([
-          query()
-            .eq("status", "ready")
-            .maybeSingle<IndexState & { id: string }>()
-            .throwOnError(),
-          query()
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle<IndexState & { id: string }>()
-            .throwOnError(),
-          db
-            .from("rag_cleanup")
-            .select("job_id")
-            .eq("repo_id", r.id)
-            .eq("user_id", user)
-            .limit(1)
-            .throwOnError(),
-        ]);
+      const { latest, ready, pending } = r;
       let access = false,
         outdated = false;
       if (
@@ -111,13 +93,10 @@ export async function GET(request: Request) {
             ready.chunks === 0 ||
             counts[namespace({ id: ready.id, user_id: user, repo_id: r.id })]
               ?.recordCount === ready.chunks;
-          const { data } = await query()
-            .eq("status", "ready")
-            .eq("model_version", c.version)
-            .eq("index_name", c.PINECONE_INDEX_NAME)
-            .maybeSingle()
-            .throwOnError();
-          outdated = !data || current.sha !== ready.commit_sha;
+          outdated =
+            ready.model_version !== c.version ||
+            ready.index_name !== c.PINECONE_INDEX_NAME ||
+            current.sha !== ready.commit_sha;
         } catch {
           access = false;
         }
@@ -126,12 +105,23 @@ export async function GET(request: Request) {
         repo: r.id,
         name: r.full_name,
         latest,
-        ready,
+        ready: ready && {
+          id: ready.id,
+          status: ready.status,
+          commit_sha: ready.commit_sha,
+          updated_at: ready.updated_at,
+          cursor: ready.cursor,
+          total: ready.total,
+          chunks: ready.chunks,
+          files: ready.files,
+          reused: ready.reused,
+          message: ready.message,
+        },
         access,
         outdated,
         usable: access && !outdated && !!ready?.chunks,
         pr: r.rag_pr_enabled,
-        pending: pending.length > 0,
+        pending,
       });
     }
     return send({ enabled: true, indexes });

@@ -68,6 +68,7 @@ function reserve() {
 export type Save = (
   payload: ReviewInput & Analysis & { file: string; model: string },
   evidence?: Evidence,
+  ticketId?: string,
 ) => Promise<{ id: string; created_at: string } | null>;
 export function reviewHandlers(
   authorize: () => Promise<{ userId: string; save: Save } | null>,
@@ -124,7 +125,7 @@ export function reviewHandlers(
         request.signal,
       );
       const saved = await session
-        .save({ ...input, file, model, ...result }, evidence)
+        .save({ ...input, file, model, ...result }, evidence, ticket?.id)
         .catch(() => null);
       if (!saved) return fail("storage", 503);
       completed = true;
@@ -148,8 +149,8 @@ export function reviewHandlers(
       if (error instanceof ReviewFailure) return fail(error.code, error.status);
       return fail("upstream", 502);
     } finally {
-      // A saved review remains successful even if finalizing the reservation needs reconciliation.
-      if (ticket)
+      // Metered persistence consumes the ticket in the same transaction.
+      if (ticket && !(completed && ticket.id))
         await ticket
           .finish(completed)
           .catch(() => console.error("File review usage finalization failed"));
