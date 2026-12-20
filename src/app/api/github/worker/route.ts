@@ -1,0 +1,12 @@
+import { processOne } from "@/services/pr/jobs";
+export const maxDuration = 120;
+export async function POST(req: Request) {
+  const secret = process.env.PR_WORKER_SECRET;
+  if (!secret || req.headers.get("authorization") !== "Bearer " + secret)
+    return new Response(null, { status: 401 });
+  try {
+    return Response.json({ processed: await processOne() });
+  } catch {
+    return new Response(null, { status: 503 });
+  }
+}
