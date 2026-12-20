@@ -96,6 +96,14 @@ npx playwright install chromium
 npm test
 ```
 
+### Days 6–8 integration test
+
+With Docker Compose v2 running, use `npm run test:local`. The test creates a temporary PostgreSQL 17 database, Supabase Auth and PostgREST on random loopback ports. It applies migrations 001 through 005 and signs in two disposable accounts. It checks indexing, incremental reuse, citations, combined analytics, concurrent credit reservations and signed subscription events. Containers and volumes are removed at the end.
+
+GitHub, Gemini, Pinecone and Stripe subscription reads use local fixtures. Stripe signature verification runs through the SDK. No external accounts or .env file are needed. This test does not measure model relevance or complete a hosted checkout. See [repository setup](DAY_6_SETUP.md), [analytics](DAY_7_ANALYTICS.md) and [sandbox billing](DAY_8_BILLING.md) for hosted checks.
+
+### Other test modes
+
 The default tests use mocked Gemini HTTP responses and a production test build on port 3200 with a local Supabase fixture on 3201 and an embedded PostgreSQL policy test. Set `CHROMIUM_PATH` to use a locally installed Chromium instead of downloading one. Run `npm run test:api` for Node tests alone. With a real key, `npm run test:live` submits up to six small synthetic examples through the shared review service with simulated storage and stops at the first error. It skips when no key is available.
 
 Read [Architecture](ARCHITECTURE.md), [Day 2 learning notes](DAY_2_LEARNING.md) and the [Development log](DEVELOPMENT_LOG.md).
