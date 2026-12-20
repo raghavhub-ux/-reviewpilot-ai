@@ -1,3 +1,4 @@
+import { readName } from "../github";
 import { browser } from "./browser";
 import type { Report, Finding, Language } from "../models";
 
@@ -19,8 +20,7 @@ export function toReport(row: Stored): Report {
   return {
     source: "gemini",
     id: row.id,
-    file: row.filename,
-    repo: "Playground",
+    ...readName(row.filename),
     created: Date.parse(row.created_at),
     language: row.language,
     model: row.model,

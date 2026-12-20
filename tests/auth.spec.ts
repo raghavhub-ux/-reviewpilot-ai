@@ -5,6 +5,7 @@ test("guard private pages, login, refresh, profile and sign out", async ({
 }) => {
   for (const path of [
     "/dashboard",
+    "/repositories",
     "/editor",
     "/reviews/x",
     "/settings",
@@ -41,6 +42,16 @@ test("signup confirmation message and recovery callback", async ({ page }) => {
   await expect(page.getByText(/If the account exists/)).toBeVisible();
   await page.goto("/auth/callback?flow=reset&code=mock-code");
   await expect(page).toHaveURL(/reset-password$/);
+  const session = (await page.context().cookies()).find((c) =>
+    c.name.endsWith("-auth-token"),
+  );
+  expect(session).toBeDefined();
+  const decoded = Buffer.from(
+    session!.value.replace(/^base64-/, ""),
+    "base64url",
+  ).toString();
+  expect(decoded).toContain("access_token");
+  expect(decoded).not.toContain("discard-fixture");
   await page.getByLabel("Password", { exact: true }).fill("new-password");
   await page.getByRole("button", { name: "Save password" }).click();
   await expect(page.getByText(/Password updated/)).toBeVisible();

@@ -1,9 +1,10 @@
-import type { ReviewInput, ReviewResult } from "./models";
+import { storedName } from "./github";
+import type { Snippet, ReviewResult } from "./models";
 import { lineCount, responseSchema } from "./review-schema";
 import { messages, type ReviewError } from "./review-errors";
 
 export async function analyze(
-  { code, language, file }: ReviewInput & { file: string },
+  { code, language, file, repo }: Snippet,
   signal: AbortSignal,
 ): Promise<
   | { result: ReviewResult & { id: string; created: number } }
@@ -13,7 +14,11 @@ export async function analyze(
     const response = await fetch("/api/review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, language, file }),
+      body: JSON.stringify({
+        code,
+        language,
+        file: storedName({ repo, file }),
+      }),
       signal,
     });
     const payload = await response.json().catch(() => null);

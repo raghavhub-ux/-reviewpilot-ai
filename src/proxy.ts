@@ -37,6 +37,10 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/repositories/:path*",
+    "/pull-requests/:path*",
+    "/api/github",
+    "/api/github/pr",
     "/settings/:path*",
     "/editor/:path*",
     "/history/:path*",
