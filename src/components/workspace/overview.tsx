@@ -1,4 +1,5 @@
 "use client";
+import { PullStats } from "./pr-stats";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -148,6 +149,7 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
           {!analytics && <NewReview />}
         </div>
       </Heading>
+      {!base && <PullStats />}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {stats.map(({ name, value, icon: Icon }) => (
           <section key={name} className="panel p-4 sm:p-5">

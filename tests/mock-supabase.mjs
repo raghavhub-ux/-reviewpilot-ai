@@ -71,6 +71,6 @@ createServer(async (req, res) => {
     preferences = { ...preferences, ...body };
     return send(preferences);
   }
-  if (path.endsWith("/code_reviews")) return send([]);
+  if (path.endsWith("/pr_reviews") || path.endsWith("/code_reviews")) return send([]);
   send({}, 404);
 }).listen(3201, "127.0.0.1");

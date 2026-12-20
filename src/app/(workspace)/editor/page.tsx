@@ -31,13 +31,47 @@ const Monaco = dynamic(() => import("@/components/workspace/monaco"), {
   ssr: false,
   loading: () => <p className="p-8 muted">Loading editor…</p>,
 });
-function Playground() {
+import { useGithub } from "@/components/workspace/github-client";
+function Source() {
+  const { base } = useDemo();
+  const params = useSearchParams();
+  const repo = params.get("github"),
+    path = params.get("path");
+  return !base && repo && path ? (
+    <ImportFile key={repo + ":" + path} repo={Number(repo)} path={path} />
+  ) : (
+    <Playground />
+  );
+}
+function ImportFile({ repo, path }: { repo: number; path: string }) {
+  const { data, placeholder } = useGithub<Snippet>({
+    action: "browse",
+    repo,
+    path,
+  });
+  return data ? (
+    data.code ? (
+      <>
+        <p className="muted break-all">
+          Imported {path} · Check for secrets before review.
+        </p>
+        <Playground imported={{ ...data, repo: String(repo) }} />
+      </>
+    ) : (
+      <p>Choose a nonempty source file.</p>
+    )
+  ) : (
+    placeholder
+  );
+}
+function Playground({ imported }: { imported?: Snippet }) {
   const { data, update, base } = useDemo();
   const params = useSearchParams();
   const router = useRouter();
   const repo = data.repositories.find((r) => r.name === params.get("repo"));
   const previous = data.reports.find((r) => r.id === params.get("review"));
   const existing =
+    imported ??
     previous ??
     (base
       ? pulls.find((p) => String(p.id) === params.get("pr"))?.source
@@ -335,7 +369,7 @@ function Playground() {
 export default function Page() {
   return (
     <Suspense>
-      <Playground />
+      <Source />
     </Suspense>
   );
 }

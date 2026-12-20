@@ -222,6 +222,7 @@ async function handle(req: Request) {
     return {
       pull,
       changes: [],
+      name: record.full_name,
       review: null,
       warning:
         "Limit exceeded. Split the PR into at most 80 files and 4,000 changed lines.",
@@ -244,7 +245,7 @@ async function handle(req: Request) {
     .throwOnError();
   if (action === "detail") {
     await annotate([pull]);
-    return { pull, changes: files, review };
+    return { name: record.full_name, pull, changes: files, review };
   }
   if (
     !review ||
