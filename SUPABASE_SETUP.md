@@ -1,6 +1,6 @@
 # ReviewPilot AI • Day 3 setup
 
-Use the same browser and the same host throughout. This guide uses **http://localhost:3000**. Keep your existing Gemini settings. You do not need a database password, a service role key or a GitHub token in this app.
+Use the same browser and the same host throughout. This guide uses **http://localhost:3000**. Keep your existing Gemini settings. Day 3 needs only the public Supabase configuration. [Day 5](DAY_5_SETUP.md) also requires a server-only service key for the queue and a GitHub App for repository access.
 
 ## 1. Prepare the app
 

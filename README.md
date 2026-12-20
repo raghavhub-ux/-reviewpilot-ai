@@ -1,6 +1,10 @@
 # ReviewPilot AI
 
-Review one source file with Google Gemini or explore a local demo. The Day 1 Next.js workspace, themes, Monaco editor, dashboard, history, Recharts analytics and sample pull requests are preserved.
+Review individual files and GitHub pull requests with Gemini, or explore a local demo. The Day 1 Next.js workspace, themes, Monaco editor, dashboard, history, Recharts analytics and sample pull requests are preserved.
+
+## Day 5 pull request reviews
+
+Follow [Day 5 setup](DAY_5_SETUP.md) after configuring Supabase below. Apply 002 once, set the additional server variables in .env.example and configure a GitHub App and scheduled worker. Sign in with GitHub to connect a personally owned repository. Automatic analysis is opt-in. Every publication requires manual action. See the [walkthrough and interview guide](DAY_5_LEARNING.md).
 
 ## Day 3 account setup
 
@@ -49,6 +53,8 @@ Sign in at [/login](http://localhost:3000/login) and open [the editor](http://lo
 | `/` | Landing page, sample review and FAQ |
 | `/editor`, `/reviews/[id]` | Monaco input and report with severity filters |
 | `/history`, `/dashboard`, `/analytics` | Account history, summary and trends |
+| `/repositories`, `/pull-requests`, `/pull-requests/[repo]/[number]` | GitHub file import, changes, analysis and publication preview |
+| `/api/github`, `/api/github/webhook`, `/api/github/worker` | Authenticated actions, signed deliveries and scheduled retries |
 | `/demo/repositories`, `/demo/pull-requests` | Mock repository management and sample changes |
 | `/settings` | Display name and persistent editor preferences |
 | `/login`, `/signup` | Email and GitHub authentication |
@@ -60,7 +66,7 @@ Sign in at [/login](http://localhost:3000/login) and open [the editor](http://lo
 
 - The app does not execute submitted or generated code. Gemini can miss issues or propose incorrect fixes. Inspect and test the output yourself.
 - Input is limited to 50,000 UTF-16 units and 2,000 lines. Large outputs can exceed the model budget. Reduce the input if an incomplete review is reported.
-- Signed-in reviews include both code versions and findings. They stay in Supabase until deleted through History. Search filenames, summaries or finding titles and combine language, severity and local date filters. In the demo, source and reports are stored in this tab’s session storage, up to 20 submissions plus examples, subject to browser quota. Closing the tab normally clears them, but session restore may recover them. Use **Settings → Reset workspace** to clear them explicitly. Unsaved editor changes are lost on navigation. Theme uses local storage.
+- Signed-in single-file reviews include both code versions and findings. They stay in Supabase until deleted through History. Search filenames, summaries or finding titles and combine language, severity and local date filters. In the demo, source and reports are stored in this tab’s session storage, up to 20 submissions plus examples, subject to browser quota. Closing the tab normally clears them, but session restore may recover them. Use **Settings → Reset workspace** to clear them explicitly. Unsaved editor changes are lost on navigation. Theme uses local storage.
 - Signed-in users can spend Gemini quota. Keep a keyed deployment private. The shared 12-attempt rolling minute limit per process is a basic safeguard. Public deployment still needs distributed limits and provider spend controls.
 - A rejected key or model requires a server configuration change. For quota errors wait and check the provider’s plan. Cancelling stops local waiting and may not stop provider billing.
 

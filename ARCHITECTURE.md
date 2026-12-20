@@ -49,4 +49,4 @@ The server adds `source: "gemini"` and the configured model after validation. On
 
 ## Current tradeoffs
 
-History loads in batches of 50 and keeps the complete account list including code in React memory. This keeps the existing editor and comparisons simple for small accounts. Large histories need paginated summaries, server-side aggregates and lazy detail reads. Refresh to see concurrent changes from another tab. Authentication and storage are implemented. GitHub code ingestion, PR automation, retrieval, billing and deployment remain out of scope.
+History loads in batches of 50 and keeps the complete account list including code in React memory. This keeps the existing editor and comparisons simple for small accounts. Large histories need paginated summaries, server-side aggregates and lazy detail reads. Refresh to see concurrent changes from another tab. Authentication and storage are implemented. See [Day 5](DAY_5_LEARNING.md) for the GitHub App, webhook and queue architecture. PR tables use owner-only reads and service-only writes. Retrieval, billing and deployment remain out of scope.
