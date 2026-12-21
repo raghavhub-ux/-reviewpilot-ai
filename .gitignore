@@ -14,3 +14,15 @@ public/monaco/
 playwright-report/
 test-results/
 .next-e2e/
+
+# Local credentials and private key material
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.npmrc
+.netrc
+service-account*.json
+*-firebase-adminsdk-*.json
