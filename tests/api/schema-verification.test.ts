@@ -46,11 +46,17 @@ test("schema verification reports missing objects and detects permission drift",
     }
 
     await db.exec(`alter table public.profiles disable row level security;
-      grant execute on function public.claim_pr(uuid) to anon;`);
+      grant execute on function public.claim_pr(uuid) to anon;
+      grant select on public.billing_usage to authenticated;
+      grant update on public.pull_requests to authenticated;
+      grant select on public.code_reviews to anon;`);
     const mismatches = (await inventory()).filter((row) => row.status === "CHECK");
     assert.deepEqual(mismatches.map((row) => row.object_name), [
+      "code_reviews",
       "profiles",
       "claim_pr(uuid)",
+      "pull_requests",
+      "billing_usage",
     ]);
   } finally {
     await db.close();

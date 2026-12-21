@@ -4,16 +4,16 @@
 -- OK confirms the listed catalog checks; also review migration history and test
 -- account isolation before enabling repository indexing, workers, or billing.
 
-with expected_tables (migration, object_name) as (
+with expected_tables (migration, object_name, browser_access) as (
   values
-    ('001', 'profiles'), ('001', 'user_preferences'),
-    ('001', 'code_reviews'), ('001', 'review_findings'),
-    ('002', 'github_repositories'), ('002', 'pull_requests'),
-    ('002', 'webhook_events'), ('002', 'review_jobs'),
-    ('002', 'pr_reviews'), ('002', 'pr_findings'), ('002', 'pr_attempts'),
-    ('003', 'rag_jobs'), ('003', 'rag_files'),
-    ('003', 'rag_cleanup'), ('003', 'review_context'),
-    ('004', 'billing_accounts'), ('004', 'billing_events'), ('004', 'billing_usage')
+    ('001', 'profiles', 'write'), ('001', 'user_preferences', 'write'),
+    ('001', 'code_reviews', 'write'), ('001', 'review_findings', 'write'),
+    ('002', 'github_repositories', 'read'), ('002', 'pull_requests', 'read'),
+    ('002', 'webhook_events', 'read'), ('002', 'review_jobs', 'read'),
+    ('002', 'pr_reviews', 'read'), ('002', 'pr_findings', 'read'), ('002', 'pr_attempts', 'none'),
+    ('003', 'rag_jobs', 'none'), ('003', 'rag_files', 'none'),
+    ('003', 'rag_cleanup', 'none'), ('003', 'review_context', 'read'),
+    ('004', 'billing_accounts', 'none'), ('004', 'billing_events', 'none'), ('004', 'billing_usage', 'none')
 ), expected_functions (migration, signature, allowed_role) as (
   values
     ('001', 'ensure_workspace()', 'authenticated'),
@@ -39,15 +39,38 @@ with expected_tables (migration, object_name) as (
 ), table_checks as (
   select e.migration, 'table' as object_type, e.object_name,
     case when c.oid is null then 'MISSING'
-         when not c.relrowsecurity then 'CHECK'
+         when problem.detail is not null then 'CHECK'
          else 'OK' end as status,
     case when c.oid is null then 'Expected public table'
-         when not c.relrowsecurity then 'Row-level security is disabled'
-         else 'Row-level security enabled' end as detail
+         else coalesce(problem.detail, 'Expected RLS and browser grants') end as detail
   from expected_tables e
   left join pg_catalog.pg_class c
     on c.oid = to_regclass('public.' || e.object_name)
     and c.relkind in ('r', 'p')
+  cross join lateral (
+    select case
+      when not c.relrowsecurity then 'Row-level security is disabled'
+      when has_table_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+        then 'Anonymous table privilege granted'
+      when e.browser_access = 'none'
+        and has_table_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+        then 'Authenticated privilege granted for server-only table'
+      when e.browser_access in ('read', 'write')
+        and not has_table_privilege('authenticated', c.oid, 'SELECT')
+        then 'Expected authenticated SELECT'
+      when e.browser_access = 'read'
+        and has_table_privilege('authenticated', c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+        then 'Authenticated write or administrative privilege granted for read-only table'
+      when e.browser_access = 'write'
+        and not (has_table_privilege('authenticated', c.oid, 'INSERT')
+          and has_table_privilege('authenticated', c.oid, 'UPDATE')
+          and has_table_privilege('authenticated', c.oid, 'DELETE'))
+        then 'Expected authenticated INSERT, UPDATE and DELETE'
+      when e.browser_access = 'write'
+        and has_table_privilege('authenticated', c.oid, 'TRUNCATE,REFERENCES,TRIGGER')
+        then 'Unexpected authenticated administrative privilege granted'
+    end as detail
+  ) problem
 ), function_checks as (
   select e.migration, 'function' as object_type, e.signature as object_name,
     case when p.oid is null then 'MISSING'
