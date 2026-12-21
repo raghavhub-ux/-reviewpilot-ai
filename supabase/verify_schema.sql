@@ -69,6 +69,19 @@ with expected_tables (migration, object_name, browser_access) as (
       when e.browser_access = 'write'
         and has_table_privilege('authenticated', c.oid, 'TRUNCATE,REFERENCES,TRIGGER')
         then 'Unexpected authenticated administrative privilege granted'
+      when e.browser_access in ('read', 'write') and not exists (
+        select 1 from pg_catalog.pg_policy p
+        join pg_catalog.pg_roles r on r.rolname = 'authenticated'
+        where p.polrelid = c.oid and p.polroles = array[r.oid]
+          and p.polqual is not null
+          and (
+            (e.browser_access = 'write' and p.polname = 'own_rows'
+              and p.polcmd = '*' and p.polwithcheck is not null)
+            or (e.browser_access = 'read' and p.polcmd = 'r'
+              and p.polname = case when e.object_name = 'review_context'
+                then 'own_context' else 'own_read' end)
+          )
+      ) then 'Expected authenticated ownership policy is absent or incomplete'
     end as detail
   ) problem
 ), function_checks as (

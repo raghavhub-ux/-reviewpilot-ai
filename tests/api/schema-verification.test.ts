@@ -49,12 +49,17 @@ test("schema verification reports missing objects and detects permission drift",
       grant execute on function public.claim_pr(uuid) to anon;
       grant select on public.billing_usage to authenticated;
       grant update on public.pull_requests to authenticated;
-      grant select on public.code_reviews to anon;`);
+      grant select on public.code_reviews to anon;
+      drop policy own_rows on public.user_preferences;
+      drop policy own_read on public.pr_reviews;
+      create policy own_read on public.pr_reviews for select to authenticated;`);
     const mismatches = (await inventory()).filter((row) => row.status === "CHECK");
     assert.deepEqual(mismatches.map((row) => row.object_name), [
       "code_reviews",
       "profiles",
+      "user_preferences",
       "claim_pr(uuid)",
+      "pr_reviews",
       "pull_requests",
       "billing_usage",
     ]);
