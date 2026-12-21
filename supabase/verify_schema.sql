@@ -44,7 +44,7 @@ with expected_tables (migration, object_name, browser_access) as (
          when problem.detail is not null then 'CHECK'
          else 'OK' end as status,
     case when c.oid is null then 'Expected public table'
-         else coalesce(problem.detail, 'Expected RLS and browser grants') end as detail
+         else coalesce(problem.detail, 'Expected RLS and table grants') end as detail
   from expected_tables e
   left join pg_catalog.pg_class c
     on c.oid = to_regclass('public.' || e.object_name)
@@ -71,6 +71,13 @@ with expected_tables (migration, object_name, browser_access) as (
       when e.browser_access = 'write'
         and has_table_privilege('authenticated', c.oid, 'TRUNCATE,REFERENCES,TRIGGER')
         then 'Unexpected authenticated administrative privilege granted'
+      when e.migration in ('002', '003', '004')
+        and not (has_table_privilege('service_role', c.oid, 'SELECT')
+          and has_table_privilege('service_role', c.oid, 'INSERT')
+          and has_table_privilege('service_role', c.oid, 'DELETE')
+          and (e.object_name = 'pr_attempts'
+            or has_table_privilege('service_role', c.oid, 'UPDATE')))
+        then 'Service role lacks table privileges required by backend operations'
       when e.browser_access in ('read', 'write') and not exists (
         select 1 from pg_catalog.pg_policy p
         join pg_catalog.pg_roles r on r.rolname = 'authenticated'

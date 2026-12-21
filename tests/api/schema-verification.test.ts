@@ -48,6 +48,7 @@ test("schema verification reports missing objects and detects permission drift",
     await db.exec(`alter table public.profiles disable row level security;
       grant execute on function public.claim_pr(uuid) to anon;
       grant select on public.billing_usage to authenticated;
+      revoke select on public.rag_jobs from service_role;
       grant update on public.pull_requests to authenticated;
       grant select on public.code_reviews to anon;
       drop policy own_rows on public.user_preferences;
@@ -61,6 +62,7 @@ test("schema verification reports missing objects and detects permission drift",
       "claim_pr(uuid)",
       "pr_reviews",
       "pull_requests",
+      "rag_jobs",
       "billing_usage",
     ]);
 
