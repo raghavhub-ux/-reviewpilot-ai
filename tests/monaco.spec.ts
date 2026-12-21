@@ -8,7 +8,9 @@ test("diff editor survives rapid toggling and navigation while loading", async (
   page,
 }) => {
   const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push("pageerror: " + error.message));
+  page.on("pageerror", (error) =>
+    errors.push("pageerror: " + (error.stack ?? error.message)),
+  );
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push("console: " + msg.text());
   });
@@ -53,17 +55,34 @@ test("diff editor survives rapid toggling and navigation while loading", async (
     await page.waitForTimeout(pause);
   }
   await toggle.click();
-  await expect(page.locator(".monaco-diff-editor")).toBeVisible();
+  const diff = page.locator(".monaco-diff-editor");
+  const originalPane = diff.getByRole("textbox", { name: /^Original code/ });
+  const improvedPane = diff.getByRole("textbox", { name: /^Improved code/ });
+  await expect(diff).toBeVisible();
+  await expect(originalPane).toHaveCount(1);
+  await expect(improvedPane).toHaveCount(1);
+  await expect(diff.locator(".line-insert").first()).toBeVisible();
+  await expect(diff.locator(".line-delete").first()).toBeVisible();
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(diff).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(width);
+  }
+  await expect(originalPane).toHaveCount(1);
+  await expect(improvedPane).toHaveCount(1);
   for (const wait of [20, 700, 20, 700]) {
-    await page.goto("/dashboard");
+    await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
     await page.goto("/reviews/" + id);
-    await page
-      .getByRole("button", { name: /Compare changes|Show improved/ })
-      .click()
-      .catch(() => undefined);
+    await toggle.click();
     await page.waitForTimeout(wait);
   }
-  await page.goto("/dashboard");
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await page.waitForTimeout(400);
   expect(errors).toEqual([]);
 });
