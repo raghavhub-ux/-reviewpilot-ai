@@ -10,7 +10,7 @@ Use the [read-only schema verification query](verify_schema.sql) with a test pro
 
 | Status | Meaning |
 | --- | --- |
-| `MISSING` | The expected table, function signature or index is absent from the public schema. |
+| `MISSING` | The expected table, function signature, trigger or index is absent from the public schema. |
 | `CHECK` | An existing object differs from an expected catalog condition, such as grants, RLS or index columns. Investigate the detail. |
 | `OK` | The object passed the checks listed in the query. |
 
@@ -41,4 +41,4 @@ Run the schema-verification test from the repository root after installing depen
 node --conditions=react-server --import tsx --test tests/api/schema-verification.test.ts
 ```
 
-The test uses a disposable PGlite database, checks the empty and partially migrated states, and introduces permission, policy and index changes to confirm that the inventory reports mismatches.
+The test uses a disposable PGlite database, checks the empty and partially migrated states, and introduces permission, policy, trigger and index changes to confirm that the inventory reports mismatches.

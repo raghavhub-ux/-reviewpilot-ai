@@ -32,12 +32,12 @@ with expected_tables (migration, object_name, browser_access) as (
     ('005', 'save_metered_review(jsonb,uuid)', 'authenticated'),
     ('005', 'finish_metered_pr(uuid,uuid,jsonb,uuid)', 'service_role'),
     ('005', 'rag_status(uuid)', 'service_role')
-), expected_indexes (migration, object_name, table_name, key_columns) as (
+), expected_indexes (migration, object_name, table_name, key_columns, ordering) as (
   values
-    ('005', 'rag_cleanup_owner', 'rag_cleanup', array['user_id', 'repo_id']),
-    ('005', 'rag_cleanup_index_due', 'rag_cleanup', array['index_name', 'due']),
-    ('005', 'billing_events_owner', 'billing_events', array['user_id']),
-    ('005', 'pr_history_page', 'pr_reviews', array['user_id', 'created_at', 'id'])
+    ('005', 'rag_cleanup_owner', 'rag_cleanup', array['user_id', 'repo_id'], array[0, 0]),
+    ('005', 'rag_cleanup_index_due', 'rag_cleanup', array['index_name', 'due'], array[0, 0]),
+    ('005', 'billing_events_owner', 'billing_events', array['user_id'], array[0]),
+    ('005', 'pr_history_page', 'pr_reviews', array['user_id', 'created_at', 'id'], array[0, 3, 0])
 ), expected_triggers (migration, table_name, trigger_name, function_name, event_type) as (
   values
     ('001', 'profiles', 'touch', 'touch_updated()', 19),
@@ -140,16 +140,24 @@ with expected_tables (migration, object_name, browser_access) as (
          else 'OK' end as status,
     case when i.indexrelid is null then 'Expected public index'
          when not i.indisvalid or not i.indisready then 'Index is invalid or unfinished'
-         when not definition.matches then 'Index table or key columns differ from the migration'
-         else 'Expected index table and key columns; valid and ready' end as detail
+         when not definition.matches then 'Index table, keys or ordering differ from the migration'
+         else 'Expected index table, keys and ordering; valid and ready' end as detail
   from expected_indexes e
   left join pg_catalog.pg_index i
     on i.indexrelid = to_regclass('public.' || e.object_name)
+  left join pg_catalog.pg_class index_class on index_class.oid = i.indexrelid
+  left join pg_catalog.pg_am am on am.oid = index_class.relam
   cross join lateral (
     select coalesce(
       i.indrelid = to_regclass('public.' || e.table_name)
+        and am.amname = 'btree'
         and i.indpred is null
         and i.indnatts = i.indnkeyatts
+        -- B-tree option bits: descending (1), nulls first (2).
+        and e.ordering = (
+          select array_agg(k.option::integer order by k.position)
+          from unnest(i.indoption) with ordinality as k(option, position)
+        )
         and e.key_columns = (
           select array_agg(a.attname::text order by k.position)
           from unnest(i.indkey) with ordinality as k(attnum, position)
