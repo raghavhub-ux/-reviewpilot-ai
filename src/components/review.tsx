@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 export const severityStyle = {
   Critical: {
     icon: OctagonAlert,
-    color: "text-rose-700 dark:text-rose-400",
+    color: "text-rose-800 dark:text-rose-400",
     bg: "bg-rose-500/20",
   },
   High: {

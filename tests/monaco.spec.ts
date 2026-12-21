@@ -8,7 +8,9 @@ test("diff editor survives rapid toggling and navigation while loading", async (
   page,
 }) => {
   const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push("pageerror: " + error.message));
+  page.on("pageerror", (error) =>
+    errors.push("pageerror: " + (error.stack ?? error.message)),
+  );
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push("console: " + msg.text());
   });
@@ -53,10 +55,13 @@ test("diff editor survives rapid toggling and navigation while loading", async (
     await page.waitForTimeout(pause);
   }
   await toggle.click();
-  await expect(page.locator(".monaco-diff-editor")).toBeVisible();
+  const diff = page.locator(".monaco-diff-editor");
+  await expect(diff).toBeVisible();
+  await expect(diff.locator(".line-insert").first()).toBeVisible();
+  await expect(diff.locator(".line-delete").first()).toBeVisible();
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.locator(".monaco-diff-editor")).toBeVisible();
+    await expect(diff).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width);

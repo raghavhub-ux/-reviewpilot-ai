@@ -93,6 +93,8 @@ export function Comparison({
       options={{
         readOnly: true,
         originalEditable: false,
+        // The editing menu can refresh its actions after the diff context is disposed.
+        renderGutterMenu: false,
         links: false,
         automaticLayout: true,
         renderSideBySide: true,
