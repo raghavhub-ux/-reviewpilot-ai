@@ -30,9 +30,9 @@ function opaque(text: string) {
     (token) => /[a-z]/.test(token) && /[A-Z]/.test(token) && /\d/.test(token),
   );
 }
-export function safeText(text: string) {
+export function safeText(text: string, path?: string) {
   return (
-    !sensitive(text) &&
+    !sensitive(text, path) &&
     !opaque(text) &&
     !/[\x00-\x08\x0e-\x1f\ufffd]|git-lfs.github.com\/spec|(?:password|secret|api[_-]?key|client_secret|access.token)\s*[:=]\s*['"]/i.test(
       text,
@@ -48,7 +48,7 @@ export function chunkCode(
   overlap: number,
 ): Chunk[] {
   const language = languageFor(path);
-  if (!language || !sourcePath(path) || !safeText(source)) return [];
+  if (!language || !sourcePath(path) || !safeText(source, path)) return [];
   const lines = source.split(/\r\n?|\n/);
   if (lines.some((l) => Buffer.byteLength(l) > 1500)) return [];
   const chunks: Chunk[] = [];

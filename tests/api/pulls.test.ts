@@ -376,6 +376,9 @@ test("worker verifies owner, scopes token, ignores secrets and description, and 
     l: job.lease,
     p: {
       ...report,
+      summary:
+        "Not sent to the AI, so not reviewed: 1 file excluded by path rules.\n\n" +
+        report.summary,
       model: process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite",
       base_sha: sha,
       files: [file.path],

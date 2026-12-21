@@ -6,7 +6,9 @@ export async function POST(req: Request) {
   if (!workerAuthorized(req, secret))
     return new Response(null, { status: 401 });
   try {
-    return Response.json({ processed: await processOne() });
+    return Response.json({
+      processed: await processOne(undefined, req.signal),
+    });
   } catch {
     return new Response(null, { status: 503 });
   }

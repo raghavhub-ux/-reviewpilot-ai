@@ -6,6 +6,7 @@ import { readName } from "@/lib/github";
 import { type Config, settings } from "./config";
 import { authorized, head } from "./github";
 import { safeText, sourcePath, hash, type Chunk } from "./chunks";
+import { isSource } from "../pr/patch";
 import { embed, pinecone, type Scope } from "./providers";
 
 type Match = { id: string; path: string; score: number };
@@ -71,7 +72,7 @@ export function select(
       if (
         !chunk ||
         !sourcePath(chunk.path) ||
-        !safeText(chunk.text) ||
+        !safeText(chunk.text, chunk.path) ||
         hash(chunk.text) !== chunk.hash ||
         chunk.end - chunk.start + 1 !== chunk.text.split("\n").length ||
         chunk.start < 1
@@ -164,7 +165,12 @@ async function lookup(
 ): Promise<Evidence> {
   try {
     const c = settings();
-    if (!c || !safeText(query)) return unavailable();
+    // A file review names its file; a PR query is built from the changed paths,
+    // whose patches were already screened one by one.
+    const path = filename
+      ? readName(filename).file
+      : excluded.find((p) => isSource(p));
+    if (!c || !safeText(query, path)) return unavailable();
     const db = admin();
     const { data: repo } = await db
       .from("github_repositories")
