@@ -100,7 +100,25 @@ export function Comparison({
           },
         });
       }}
-      onMount={(editor) => {
+      onMount={(editor, monaco) => {
+        const ariaLabelOption = monaco.editor.EditorOption.ariaLabel;
+        const panes = [
+          [editor.getOriginalEditor(), "Original code"],
+          [editor.getModifiedEditor(), "Improved code"],
+        ] as const;
+        for (const [pane, ariaLabel] of panes) {
+          // Monaco resets the inner labels when it switches between inline and side-by-side.
+          const subscription = pane.onDidChangeConfiguration((event) => {
+            if (
+              event.hasChanged(ariaLabelOption) &&
+              pane.getOption(ariaLabelOption) !== ariaLabel
+            ) {
+              pane.updateOptions({ ariaLabel });
+            }
+          });
+          pane.onDidDispose(() => subscription.dispose());
+          pane.updateOptions({ ariaLabel });
+        }
         // The React wrapper otherwise disposes the models before the diff widget.
         const pair = editor.getModel();
         editor.onDidDispose(() =>
@@ -121,8 +139,6 @@ export function Comparison({
       options={{
         readOnly: true,
         originalEditable: false,
-        originalAriaLabel: "Original code",
-        modifiedAriaLabel: "Improved code",
         // The editing menu can refresh its actions after the diff context is disposed.
         renderGutterMenu: false,
         links: false,

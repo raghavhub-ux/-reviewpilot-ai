@@ -56,13 +56,11 @@ test("diff editor survives rapid toggling and navigation while loading", async (
   }
   await toggle.click();
   const diff = page.locator(".monaco-diff-editor");
+  const originalPane = diff.getByRole("textbox", { name: /^Original code/ });
+  const improvedPane = diff.getByRole("textbox", { name: /^Improved code/ });
   await expect(diff).toBeVisible();
-  await expect(
-    diff.getByRole("textbox", { name: /^Original code/ }),
-  ).toHaveCount(1);
-  await expect(
-    diff.getByRole("textbox", { name: /^Improved code/ }),
-  ).toHaveCount(1);
+  await expect(originalPane).toHaveCount(1);
+  await expect(improvedPane).toHaveCount(1);
   await expect(diff.locator(".line-insert").first()).toBeVisible();
   await expect(diff.locator(".line-delete").first()).toBeVisible();
   for (const width of [320, 1440]) {
@@ -72,6 +70,8 @@ test("diff editor survives rapid toggling and navigation while loading", async (
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width);
   }
+  await expect(originalPane).toHaveCount(1);
+  await expect(improvedPane).toHaveCount(1);
   for (const wait of [20, 700, 20, 700]) {
     await page.getByRole("link", { name: "Dashboard", exact: true }).click();
     await expect(
