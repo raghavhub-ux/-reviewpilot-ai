@@ -234,17 +234,30 @@ export async function changes(git: Client, p: Pull): Promise<Change[]> {
     now.state !== p.state
   )
     throw new Problem("Pull request changed. Refresh before continuing.", 409);
-  return files.map((f) => ({
-    path: f.filename,
-    additions: f.additions,
-    deletions: f.deletions,
-    patch:
+  return files.map((f) => {
+    const allowed =
       safePath(f.filename) &&
-      (!f.previous_filename || safePath(f.previous_filename)) &&
-      f.patch &&
-      f.patch.length <= 50000 &&
-      !sensitive(f.patch)
-        ? f.patch
-        : "",
-  }));
+      (!f.previous_filename || safePath(f.previous_filename));
+    const secret =
+      sensitive(f.filename) || (!!f.patch && sensitive(f.patch, f.filename));
+    const large = f.patch ? f.patch.length > 50000 : f.additions > 0;
+    const withheld = !allowed
+      ? "path"
+      : secret
+        ? "sensitive"
+        : large
+          ? "size"
+          : undefined;
+    return {
+      path: f.filename,
+      additions: f.additions,
+      deletions: f.deletions,
+      // A secret-looking name alone keeps the diff visible to its owner.
+      patch:
+        allowed && f.patch && !large && !sensitive(f.patch, f.filename)
+          ? f.patch
+          : "",
+      ...(withheld ? { withheld } : {}),
+    } satisfies Change;
+  });
 }

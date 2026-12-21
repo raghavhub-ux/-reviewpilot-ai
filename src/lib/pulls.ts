@@ -30,6 +30,8 @@ export type Pull = {
 export type Change = {
   path: string;
   patch: string;
+  // Why the change is not sent for review.
+  withheld?: "sensitive" | "path" | "size";
   additions: number;
   deletions: number;
 };
