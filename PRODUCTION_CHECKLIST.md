@@ -7,8 +7,8 @@
 Use Git and Node 24 with npm. Open PowerShell in a fresh parent folder.
 
 ```powershell
-git clone --branch feature/day9-production-hardening https://github.com/raghavhub-ux/-reviewpilot-ai.git reviewpilot-day9
-Set-Location reviewpilot-day9
+git clone --branch feature/final-integration-qa https://github.com/raghavhub-ux/-reviewpilot-ai.git reviewpilot-release
+Set-Location reviewpilot-release
 git status --short --branch
 node --version
 npm ci
@@ -23,6 +23,17 @@ npm test
 - [ ] Run these checks without private credentials. Leave ports 3200 and 3201 free for Playwright. Check the GitHub Actions run for the exact PR commit.
 - [ ] Review the [security notes](DAY_9_SECURITY.md), [test report](DAY_9_TESTING.md) and the Day 10 file overlap list. Confirm no secrets, local databases, node_modules or Next builds are tracked.
 - [ ] Verify branch ancestry and resolve any migration-number conflict before integration. Keep reviewed history intact.
+
+### Final integration handoff
+
+Do not treat a successful test run on one contributor branch as a release gate for a different commit. Record the full Git SHA for the integrated candidate and for every test run.
+
+- [ ] Integrate the reviewed backend and frontend fixes and rerun the complete suite at the combined SHA. The delivered backend report lists 81 API tests and 35 browser tests passing on its own branch; these are not final integration results.
+- [ ] Review changes to secret detection before enabling live PR reviews or indexing. Use synthetic fixtures for labeled secrets, unlabelled token-like values, valid digests and type annotations. Confirm excluded files and rejected patches never reach the AI provider.
+- [ ] Recheck signed-in theme preference persistence, light-mode contrast, and Monaco comparison navigation after combining branches.
+- [ ] Run the independent evaluation harness in mock mode first. For a live benchmark, approve a request and cost budget, use synthetic data, and record the model, case count, token usage and failures. Never present mock metrics as live model quality.
+- [ ] Run the disposable database integration suite with Docker. If unavailable, record this as an unverified gate rather than a pass.
+- [ ] Record the preview URL, commit SHA, migration status, test counts, open issues and approval decision before promoting to production.
 
 ## 2. Prepare Supabase in staging
 
