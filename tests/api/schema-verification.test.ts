@@ -1,0 +1,58 @@
+import { PGlite } from "@electric-sql/pglite";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { test } from "node:test";
+
+type Check = {
+  migration: string;
+  object_type: string;
+  object_name: string;
+  status: "OK" | "MISSING" | "CHECK";
+  detail: string;
+};
+
+test("schema verification reports missing objects and detects permission drift", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`create role anon; create role authenticated;
+      create role service_role bypassrls;
+      create schema auth; create table auth.users(id uuid primary key);
+      create function auth.uid() returns uuid language sql as $$select null::uuid$$;
+      create function auth.jwt() returns jsonb language sql as $$select '{}'::jsonb$$;
+      grant usage on schema auth to anon, authenticated, service_role;`);
+
+    const sql = readFileSync("supabase/verify_schema.sql", "utf8");
+    const inventory = async () => (await db.query<Check>(sql)).rows;
+    const empty = await inventory();
+    assert.ok(empty.length > 0);
+    assert.ok(empty.every((row) => row.status === "MISSING"));
+
+    const migrations = readdirSync("supabase/migrations")
+      .filter((file) => /^00[1-5]_.*\.sql$/.test(file))
+      .sort();
+
+    for (const file of migrations) {
+      await db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
+      const applied = file.slice(0, 3);
+      const rows = await inventory();
+      assert.equal(rows.length, empty.length);
+      for (const row of rows) {
+        assert.equal(
+          row.status,
+          row.migration <= applied ? "OK" : "MISSING",
+          `${file}: ${row.object_name}: ${row.detail}`,
+        );
+      }
+    }
+
+    await db.exec(`alter table public.profiles disable row level security;
+      grant execute on function public.claim_pr(uuid) to anon;`);
+    const mismatches = (await inventory()).filter((row) => row.status === "CHECK");
+    assert.deepEqual(mismatches.map((row) => row.object_name), [
+      "profiles",
+      "claim_pr(uuid)",
+    ]);
+  } finally {
+    await db.close();
+  }
+});
