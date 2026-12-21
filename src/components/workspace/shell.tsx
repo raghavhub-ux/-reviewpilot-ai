@@ -1,5 +1,5 @@
 "use client";
-import { browser } from "@/lib/supabase/browser";
+import { signOut } from "@/lib/supabase/browser";
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -62,7 +62,7 @@ function Sidebar({
           <Brand />
         )}
       </div>
-      <nav className="flex-1 py-8 space-y-1">
+      <nav aria-label="Workspace" className="flex-1 py-8 space-y-1">
         {links
           .filter((l) => !base || l.href !== "/billing")
           .map(({ href, name, icon: Icon }) => {
@@ -120,11 +120,7 @@ function Sidebar({
             onClick={async () => {
               setBusy(true);
               try {
-                const { error } = await browser().auth.signOut({
-                  scope: "local",
-                });
-                if (error) throw error;
-                location.replace("/login");
+                await signOut();
               } catch {
                 setError(true);
                 setBusy(false);
@@ -149,11 +145,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [mini, setMini] = useState(false);
   const [open, setOpen] = useState(false);
   const path = usePathname();
-  const { base } = useDemo();
+  const { base, accountTheme } = useDemo();
   const mock = !!base;
   return (
     <div className="min-h-dvh flex">
+      <a
+        href="#workspace-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-md focus:bg-card focus:p-3"
+      >
+        Skip to content
+      </a>
       <aside
+        id="workspace-sidebar"
         className={cn(
           "hidden lg:block border-r bg-card sticky top-0 h-dvh shrink-0 transition-[width]",
           mini ? "w-[72px]" : "w-60",
@@ -187,6 +190,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             variant="ghost"
             className="hidden lg:inline-flex"
             aria-label="Toggle sidebar"
+            aria-expanded={!mini}
+            aria-controls="workspace-sidebar"
             onClick={() => setMini(!mini)}
           >
             <PanelLeft />
@@ -224,9 +229,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
               Sign up
             </Link>
           )}
-          <ThemeButton />
+          <ThemeButton account={accountTheme} />
         </header>
+        {accountTheme?.error && (
+          <p
+            role="alert"
+            className="px-4 pt-4 text-sm text-destructive md:px-8"
+          >
+            Could not save your color theme. Try again.
+          </p>
+        )}
         <main
+          id="workspace-content"
+          tabIndex={-1}
           key={path}
           className="enter p-4 pt-7 md:p-8 xl:p-10 max-w-[1480px] mx-auto space-y-6"
         >

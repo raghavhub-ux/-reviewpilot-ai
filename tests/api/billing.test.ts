@@ -178,3 +178,24 @@ test("monthly quota check runs before any model call, after validation and authe
   assert.equal(res.headers.get("Retry-After"), null);
   assert.equal(reserved, 1);
 });
+
+test("scheduled Stripe cancellation clamps the end date and unsupported mixed subscriptions lose access", async () => {
+  const { setup } = fixture();
+  const cancel_at = 2000000000;
+  const recent = { ...sub, cancel_at };
+  setup.sdk.subscriptions.retrieve = (async () =>
+    recent) as unknown as typeof setup.sdk.subscriptions.retrieve;
+  const next = await eventUpdate(event, setup);
+  assert.equal(next?.update.p_cancel_at_period_end, true);
+  assert.equal(
+    next?.update.p_period_end,
+    new Date(cancel_at * 1000).toISOString(),
+  );
+  const mixed = {
+    ...sub,
+    items: { data: [...sub.items.data, ...sub.items.data] },
+  };
+  setup.sdk.subscriptions.retrieve = (async () =>
+    mixed) as unknown as typeof setup.sdk.subscriptions.retrieve;
+  assert.equal((await eventUpdate(event, setup))?.update.p_status, "paused");
+});

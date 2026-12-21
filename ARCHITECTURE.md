@@ -7,7 +7,7 @@ Next.js App Router hosts the existing Day 1 interface and a Node.js Gemini endpo
 1. The existing login and signup forms use a browser Supabase client with PKCE. GitHub and confirmation links return through a fixed local callback. Recovery selects /reset-password. The callback accepts no arbitrary destination.
 2. Next.js 16 proxy refreshes cookie state with getClaims. The workspace layout and API call account(), which verifies the user with getUser. A fresh server client is created per request. Authentication cookies are shared with the browser SDK. Private responses must never be shared by a cache.
 3. The signed-in editor checks GET /api/review and sends file, code, language and an optional numeric contextRepo to POST. Authentication, origin checks, bounded JSON parsing, strict validation and the process budget run before the Gemini SDK. A standard file prompt contains code and language. Opted-in reviews may also supply selected evidence. The model has no execution tools.
-4. After output validation, the server invokes save_review using the user's session and a publishable key. The function inserts the review and all findings in one transaction. Only then does the client receive a result with a database UUID and creation timestamp.
+4. After output validation, the server invokes save_review or its save_metered_review wrapper using the user's session and a publishable key. The function inserts the review and all findings in one transaction. Only then does the client receive a result with a database UUID and creation timestamp.
 5. On account load, ensure_workspace creates missing defaults. The browser requests profile, preferences and reviews through the Supabase Data API. RLS enforces identity even when the browser changes filters. The dashboard derives counts from saved rows. Deletion waits for the owner's row to be returned before updating state.
 6. The demo uses separate URLs and tab storage. Its editor never calls Gemini. The two providers reuse the existing components without copying demo reports into an account. No automatic migration of earlier tab-only reports runs.
 
@@ -24,7 +24,7 @@ Each auth.users account has at most one profiles row, one user_preferences row a
 | `src/lib/review-client.ts` | Same-origin request, error mapping and browser response validation |
 | `src/app/api/review/route.ts` | Verify session and bind the database saver |
 | `src/services/review-handler.ts` | Availability, bounded body reader, model selection, rate limit and no-store responses |
-| `src/services/contracts.ts` | ReviewEngine interface and reserved persistence, source and retrieval interfaces |
+| `src/services/contracts.ts` | ReviewEngine interface for structured model analysis |
 | `src/services/gemini.ts` | Server-only Google GenAI client, instructions, schema conversion, provider errors and parsing |
 | `src/lib/models.ts`, `src/lib/review-schema.ts` | Discriminated review types, language allowlist, strict Zod checks and bounds |
 | `src/lib/review-errors.ts` | Public allowlist of actionable error messages |
@@ -41,15 +41,17 @@ The server adds `source: "gemini"` and the configured model after validation. On
 ## Safety and operations
 
 - Reject cross-site browser submissions, invalid JSON, unsupported languages, blank code, raw payloads over 310,000 bytes, inputs above 50,000 UTF-16 units and files over 2,000 lines.
-- Cap attempts at 12 per rolling minute per server process. This protects a private prototype. It is shared across users, resets on restart and does not coordinate across replicas. Origin checks do not authenticate callers. Add shared quota enforcement before public keyed deployment.
-- Limit generation to 32,768 tokens and one SDK attempt. The server deadline is 60 seconds and the browser deadline is 70 seconds. Abort signals are best effort. Some hosts impose shorter function timeouts.
+- Cap file review starts at 12 per account and 60 per process per rolling minute. These short-term limits reset on restart. Optional monthly quotas use a separate Postgres ledger shared across replicas. Origin checks do not authenticate callers.
+- Limit generation to 32,768 tokens and one SDK attempt. The generation deadline is 60 seconds. The browser waits 70 seconds for a standard review or 95 seconds with optional retrieval. Abort signals are best effort. Some hosts impose shorter function timeouts.
 - Return stable error codes for request errors, provider authentication, quota, timeout, blocked content, invalid output and upstream failures. Avoid logging provider messages, source, model output or secrets. Never put keys in client props, exported reports or URLs. Review application and hosting logs before production use.
 - Treat source and model output as text. No evaluator, compiler, shell, HTML rendering or model tools are wired to this flow. Prompt separation reduces instruction injection risk but cannot guarantee that suggestions are correct.
 - The demo browser retains up to 20 submitted reviews plus demo fixtures in session storage. A quota failure shows a warning and leaves current state in memory. Reset clears submissions and restores examples. Theme selection uses local storage. Google’s own processing and retention terms apply separately.
 
 ## Current tradeoffs
 
-History loads in batches of 50 and keeps the complete account list including code in React memory. This keeps the existing editor and comparisons simple for small accounts. Large histories need paginated summaries, server-side aggregates and lazy detail reads. Refresh to see concurrent changes from another tab. Authentication and storage are implemented. See [Day 5](DAY_5_LEARNING.md) for the GitHub App, webhook and queue architecture. PR tables use owner-only reads and service-only writes. Billing and deployment remain out of scope.
+History loads pages of 200 summaries. The browser holds all summaries for global search and dashboard calculations. Opening or editing a saved report loads the source and detailed findings by owner and ID. Very large accounts would benefit from server-side aggregation and search. Refresh to see changes from another tab. See [Day 5](DAY_5_LEARNING.md) for the GitHub App and worker architecture.
+
+[Day 7 analytics](DAY_7_ANALYTICS.md) reads scoped metadata and sends only aggregates for requested insights. [Day 8 billing](DAY_8_BILLING.md) is optional and sandbox-only. With metering enabled, [migration 005](supabase/migrations/005_review_reliability.sql) makes credit consumption atomic with file or PR persistence. Insights finish their own ticket. The same migration provides the service-only RAG status query. See [Day 9 security](DAY_9_SECURITY.md) and the [release checklist](PRODUCTION_CHECKLIST.md).
 
 ## Day 6 · Repository-aware reviews
 

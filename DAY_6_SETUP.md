@@ -7,7 +7,7 @@ Start with a disposable Supabase project and a small personal GitHub repository 
 Install Git and [Node.js 24 LTS](https://nodejs.org/) with npm. Open PowerShell in a new parent folder. Skip cloning if you already have the Day 6 source.
 
 ```powershell
-git clone --branch feature/day6-pinecone-rag https://github.com/raghavhub-ux/-reviewpilot-ai.git reviewpilot-day6
+git clone --branch feature/day6-8-integration https://github.com/raghavhub-ux/-reviewpilot-ai.git reviewpilot-day6
 Set-Location reviewpilot-day6
 node --version
 npm ci
@@ -40,6 +40,15 @@ If day6 is null and the earlier migrations are complete, open [003_repository_ra
 select relname, relrowsecurity from pg_class
 where relnamespace='public'::regnamespace
 and relname in ('rag_jobs','rag_files','rag_cleanup','review_context');
+```
+
+The integrated app also needs [004](supabase/migrations/004_billing.sql) and [005](supabase/migrations/005_review_reliability.sql) in order, even when billing is off. The repository list calls `rag_status` from 005. Before applying anything, inspect the actual tables and functions as well as the migration ledger. SQL Editor changes may have no ledger entry. If only the workspace tables exist, verify 001 is complete and start with 002. Run each missing migration once on the test project.
+
+```sql
+select to_regclass('public.billing_accounts') as billing,
+       to_regprocedure('public.rag_status(uuid)') as index_status,
+       to_regprocedure('public.save_metered_review(jsonb,uuid)') as file_save,
+       to_regprocedure('public.finish_metered_pr(uuid,uuid,jsonb,uuid)') as pr_save;
 ```
 
 ## 4. Create the Pinecone index
@@ -76,16 +85,9 @@ The first six settings above plus the existing services enable indexing and sche
 
 ## 6. Start the app and worker
 
-In the first terminal run `npm run dev`. In another PowerShell window in the same project folder, use the following loop for local testing. It reads the secret from your local file without putting it in the URL or printing it. Stop it with Ctrl+C after work and cleanup finish.
+Start the app with `npm run dev`. In a second terminal, run `npm run worker:rag -- --once` to check one pass. Use `npm run worker:rag` for repeated passes until Ctrl+C. The runner reads `REVIEWPILOT_URL` and `RAG_WORKER_SECRET` from the environment or .env.local. Set the URL to your own trusted app origin. HTTP is limited to loopback. Redirects are rejected.
 
-```powershell
-$secret = node --env-file=.env.local -p "process.env.RAG_WORKER_SECRET || ''"
-if (!$secret) { throw 'Missing RAG_WORKER_SECRET' }
-while ($true) {
-  Invoke-RestMethod -Method Post -Uri 'http://localhost:3000/api/rag/worker' -Headers @{Authorization="Bearer $secret"} -TimeoutSec 130
-  Start-Sleep -Seconds 60
-}
-```
+The runner starts one request per minute and waits for each request to finish before starting another. A 401 or 403 stops it. A transient error is retried on the next tick. The one-pass command exits with an error on any failed request. A successful pass may leave work pending, so check the repository status.
 
 An HTTP 204 means the worker ran, including when idle. For unattended use, a trusted scheduler must POST to /api/rag/worker once a minute with that bearer header over HTTPS. The initial Next.js after callback only starts a bounded slice. More invocations resume long jobs, retry failures and clear retired vectors. Allow 120 seconds per invocation. Keep the Day 5 worker separate.
 
@@ -118,7 +120,7 @@ export function receipt(totalDollars: number) {
 
 | Symptom | What to check |
 | --- | --- |
-| Disabled or empty | Confirm exact lowercase true, keys, migration 003, server restart, GitHub login and personal App connection. Demo accounts cannot index. |
+| Disabled or empty | Confirm exact lowercase true, keys, migrations through 005, server restart, GitHub login and personal App connection. Demo accounts cannot index. |
 | 403 or repository unavailable | Use the exact configured origin. Check that the OAuth identity owns the repo and the App still has access. Reconnect after a transfer or reinstall. |
 | Worker 401 or stuck queue | Check the separate bearer secret and scheduler. A crashed lease can last four minutes. Temporary failures retry after 30 and 60 seconds plus scheduling delay. Retry a terminal failure explicitly. |
 | Dimension, schema or model error | Use a ready dense cosine index matching the configured dimension. Use the approved model ID. Clear old snapshots before switching indexes. Rebuild after a version change. |

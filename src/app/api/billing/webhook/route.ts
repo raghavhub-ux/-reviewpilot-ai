@@ -1,10 +1,15 @@
 import { billingDb } from "@/services/billing/usage";
 import { eventUpdate, stripeSetup } from "@/services/billing/stripe";
-import { rawBody, reply } from "@/services/billing/http";
+import { rawBody, reply } from "@/services/http";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const setup = stripeSetup();
+  let setup;
+  try {
+    setup = stripeSetup();
+  } catch {
+    return reply({ error: "Billing is unavailable." }, 503);
+  }
   if (!setup) return reply({ error: "Billing is unavailable." }, 503);
   const signature = request.headers.get("stripe-signature");
   if (!signature) return reply({ error: "Missing signature." }, 400);

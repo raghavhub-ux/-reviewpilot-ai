@@ -37,8 +37,9 @@ Email confirmation and GitHub OAuth finish at `/auth/callback`. Password recover
 | 002 | github_repositories, pull_requests, webhook_events, review_jobs, pr_reviews, pr_findings, pr_attempts | A repository has pull requests. Deliveries trigger jobs and saved reports group findings. Attempts support shared throttling. |
 | 003 | rag_jobs, rag_files, rag_cleanup, review_context | Jobs build snapshots, files hold indexed material, cleanup retires vectors, and selected evidence stays with the review. |
 | 004 | billing_accounts, billing_events, billing_usage | Customer mappings determine access. Event IDs prevent duplicate updates. Usage rows track pending and completed work. |
+| 005 | Functions and indexes only | `save_metered_review` and `finish_metered_pr` complete a usage ticket and save the result in one transaction. `rag_status` returns indexing status in one query. New indexes cover cleanup lookups, billing events and PR history paging. Apply after 004, exactly once. |
 
-Postgres is the source of truth for ownership and saved reviews. Pinecone is a search index. A high similarity score alone never grants access. The `save_review` function writes the report and findings. Evidence persistence and usage settlement are separate operations, so reconcile failures rather than assuming one transaction covers the whole request.
+Postgres is the source of truth for ownership and saved reviews. Pinecone is a search index. A high similarity score alone never grants access. The `save_review` function writes the report and findings. With migration 005, saving a metered review and settling its usage ticket happen in one transaction (`save_metered_review`, or `finish_metered_pr` for PRs), so a saved result always has a consumed credit and a failed save releases it. Evidence persistence remains a separate operation, so reconcile failures rather than assuming one transaction covers the whole request.
 
 ## HTTP contract
 
@@ -66,6 +67,6 @@ Indexing filters paths, checks text, chunks files with overlap and embeds batche
 
 The authenticated report compares UTC periods across file and PR reviews. Gemini insights receive aggregates on explicit request. The default local demo dashboard has a separate sample series.
 
-When enabled, billing locks the account during a short credit reservation. Provider work runs outside the lock. Success consumes the reservation and failure releases it. Stripe changes entitlement only after verification against customer, subscription, price and event state. Calendar-month quotas and subscription renewal dates are independent.
+When enabled, billing locks the account during a short credit reservation. Provider work runs outside the lock. Success consumes the reservation inside the save transaction and failure releases it. Stripe changes entitlement only after verification against customer, subscription, price and event state. Calendar-month quotas and subscription renewal dates are independent.
 
 The file handler on this base allows 12 starts per process per rolling minute. Multiple instances multiply that budget. A distributed limiter, queue-delay alerts, bounded worker concurrency and reconciliation jobs would improve reliability at scale. Verify the independently developed security branch before changing any of these controls. [Deployment](DEPLOYMENT.md) covers function budgets and worker configuration.

@@ -43,7 +43,7 @@ Use the automatically assigned HTTPS preview URL for a demo-only deployment. For
 
 ## 4. Provision services in order
 
-1. **Supabase**. Back up any existing database and inspect its migration history. Run only missing SQL files in [supabase/migrations](supabase/migrations) in order, once each. Apply 001_workspace, 002_pull_requests, 003_repository_rag and 004_billing. Verify row-level security and restricted worker functions. Test that one account cannot read a second account’s records. See [Supabase setup](SUPABASE_SETUP.md).
+1. **Supabase**. Back up any existing database and inspect its migration history. Run only missing SQL files in [supabase/migrations](supabase/migrations) in order, once each. Apply 001_workspace, 002_pull_requests, 003_repository_rag, 004_billing and 005_review_reliability, in that strict order. Migration 005 depends on objects from all four earlier files, uses plain `create function` and is wrapped in one transaction, so apply it exactly once and never re-run it. It adds `save_metered_review`, `finish_metered_pr` and `rag_status` plus four indexes. Apply it before enabling billing or opening the repository indexing page. Verify row-level security and restricted worker functions. Test that one account cannot read a second account’s records. See [Supabase setup](SUPABASE_SETUP.md).
 2. **Authentication**. In Supabase Auth set the test site origin and allow the exact URLs `<origin>/auth/callback` and `<origin>/auth/callback?flow=reset` for each authorized test origin. Enable email and GitHub sign-in. In the GitHub OAuth app, set the callback to the URL displayed by Supabase, normally `https://<project-ref>.supabase.co/auth/v1/callback`. Keep the OAuth client secret in Supabase. Test signup, confirmation, reset, GitHub login and logout.
 3. **Gemini**. Verify structured responses with a small, non-sensitive file. Reopen it after logout and login. Inspect service errors without logging source code, tokens or prompts.
 4. **GitHub App**. The installation is separate from OAuth. Grant Metadata, Contents and Pull requests read on a selected personal test repo. Enable Pull requests write only for explicitly authorized posting. Subscribe to pull_request events at `<origin>/api/github/webhook` with a shared webhook secret. Use a different secret for worker calls. Confirm one job for a ready PR and no duplicate for the same delivery. See [PR setup](DAY_5_SETUP.md).
@@ -61,7 +61,20 @@ curl -fsS --max-time 135 -X POST -H "Authorization: Bearer $PR_WORKER_SECRET" "$
 curl -fsS --max-time 135 -X POST -H "Authorization: Bearer $RAG_WORKER_SECRET" "$REVIEWPILOT_URL/api/rag/worker"
 ```
 
+### Running the workers
+
+| Worker | Endpoint | How to run | Behavior |
+| --- | --- | --- | --- |
+| Repository indexing (RAG) | `POST /api/rag/worker` | `npm run worker:rag` loops once a minute. `npm run worker:rag -- --once` makes one pass. | Needs `REVIEWPILOT_URL` (HTTPS, or a local http origin) and `RAG_WORKER_SECRET`. Success is HTTP 204. It never follows redirects, exits 1 on 401 or 403 and prints no URLs or secrets. |
+| Pull request review | `POST /api/github/worker` | No runner script. Use the curl command above from a scheduler. | Each call claims and processes **at most one** due job and returns `{"processed": true or false}`. Call it repeatedly, or on a short schedule, to drain a backlog. |
+
+Both endpoints return 401 without the correct bearer secret and use separate secrets. Put the shared origin in `REVIEWPILOT_URL` and keep it exact, because the RAG runner rejects paths, query strings and credentials.
+
 An idle PR worker can return processed=false. A successful RAG worker can return 204. For 401 check worker secrets, for 403 check the exact origin and repository owner, and for repeated 503s inspect migrations, service credentials and provider quotas. Track queue age, failed jobs, delayed cleanup, timeouts and unresolved billing reservations. Reconcile ambiguous GitHub publication against the actual PR before retrying.
+
+### Atomic usage accounting and indexing status
+
+When billing is enabled the server reserves a credit and issues a ticket. A file review then calls `save_metered_review`, which marks the ticket complete and saves the report in one transaction. A PR review calls `finish_metered_pr`, which completes the ticket and the job together. If either step fails both roll back, and a ticket older than ten minutes cannot be redeemed. Unmetered work keeps using `save_review` and `finish_pr`. The indexing page reads `rag_status`, one query per page, which never returns manifests, leases or source text.
 
 ## 6. Release decision
 

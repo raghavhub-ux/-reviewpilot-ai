@@ -64,10 +64,10 @@ See [the system design](PROJECT_ARCHITECTURE.md) for endpoint boundaries, schema
 
 ## Run the demo
 
-Install Git, Node.js 24 and npm. While this work is under review, use the feature branch.
+Install Git, Node.js 24 and npm.
 
 ```sh
-git clone --branch feature/day10-launch-deployment https://github.com/raghavhub-ux/-reviewpilot-ai.git reviewpilot
+git clone https://github.com/raghavhub-ux/-reviewpilot-ai.git reviewpilot
 cd reviewpilot
 npm ci
 npm run dev
@@ -78,7 +78,7 @@ Open [localhost:3000](http://localhost:3000) or [the dashboard](http://localhost
 ### Configure an account
 
 1. Copy [.env.example](.env.example) to `.env.local` if absent. Never commit that file. Supply the public Supabase URL and publishable key, the server-only Gemini key and the exact app origin.
-2. For an empty Supabase project apply [001](supabase/migrations/001_workspace.sql), [002](supabase/migrations/002_pull_requests.sql), [003](supabase/migrations/003_repository_rag.sql) and [004](supabase/migrations/004_billing.sql) in order. Back up an existing project and skip migrations already applied.
+2. For an empty Supabase project apply [001](supabase/migrations/001_workspace.sql), [002](supabase/migrations/002_pull_requests.sql), [003](supabase/migrations/003_repository_rag.sql), [004](supabase/migrations/004_billing.sql) and [005](supabase/migrations/005_review_reliability.sql) in strict numeric order. Back up an existing project and skip migrations already applied.
 3. [Set up sign-in](SUPABASE_SETUP.md), then enable only the services you need. [GitHub](DAY_5_SETUP.md), [repository indexing](DAY_6_SETUP.md), [analytics](DAY_7_ANALYTICS.md) and [test billing](DAY_8_BILLING.md) have separate runbooks. Restart after environment changes.
 
 ### Verify and deploy
@@ -92,6 +92,16 @@ npm test
 ```
 
 `npm run test:api` runs the server suite alone. `npm test` also starts a local auth fixture and a production-mode app on ports 3201 and 3200. Use a clean shell without live provider secrets. `npm run start` serves the normal production build.
+
+### Days 6–8 integration test
+
+With Docker Compose v2 running, use `npm run test:local`. The test creates a temporary PostgreSQL 17 database, Supabase Auth and PostgREST on random loopback ports. It applies migrations 001 through 005 and signs in two disposable accounts. It checks indexing, incremental reuse, citations, combined analytics, concurrent credit reservations and signed subscription events. Containers and volumes are removed at the end.
+
+GitHub, Gemini, Pinecone and Stripe subscription reads use local fixtures. Stripe signature verification runs through the SDK. No external accounts or .env file are needed. This test does not measure model relevance or complete a hosted checkout. See [repository setup](DAY_6_SETUP.md), [analytics](DAY_7_ANALYTICS.md) and [sandbox billing](DAY_8_BILLING.md) for hosted checks.
+
+### Other test modes
+
+The default tests use mocked Gemini HTTP responses and a production test build on port 3200 with a local Supabase fixture on 3201 and an embedded PostgreSQL policy test. Set `CHROMIUM_PATH` to use a locally installed Chromium instead of downloading one. Run `npm run test:api` for Node tests alone. With a real key, `npm run test:live` submits up to six small synthetic examples through the shared review service with simulated storage and stops at the first error. It skips when no key is available.
 
 Use [DEPLOYMENT.md](DEPLOYMENT.md) for the full variable list, callbacks, separate POST schedulers and Vercel Preview steps. Live service checks remain separate from the automated tests.
 

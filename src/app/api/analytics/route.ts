@@ -1,3 +1,4 @@
+import { localRequest, rollingLimit } from "@/services/http";
 import { z } from "zod";
 import { account } from "@/lib/supabase/server";
 import {
@@ -25,32 +26,18 @@ const headers = { "Cache-Control": "private, no-store" };
 function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers });
 }
-// Keep a small per-process budget even when monthly billing is turned off.
-let calls: { user: string; time: number }[] = [];
-function throttle(user: string) {
-  const now = Date.now();
-  calls = calls.filter((c) => c.time > now - 60000);
-  if (calls.length >= 30 || calls.filter((c) => c.user === user).length >= 3)
-    return false;
-  calls.push({ user, time: now });
-  return true;
-}
-
+const allow = rollingLimit();
+const active = new Set<string>();
 async function report(request: Request, generate: boolean) {
   const url = new URL(request.url);
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("host") ?? url.host;
-  if (
-    (origin && origin !== "https://" + host && origin !== "http://" + host) ||
-    ["cross-site", "same-site"].includes(
-      request.headers.get("sec-fetch-site") ?? "",
-    )
-  )
-    return fail("Request blocked.", 403);
+  if (!localRequest(request)) return fail("Request blocked.", 403);
+  if (request.body || url.searchParams.size > 3)
+    return fail("Invalid request.", 400);
   if (generate && request.headers.get("x-reviewpilot-action") !== "insight")
     return fail("Invalid request.", 400);
   const params = query.safeParse(Object.fromEntries(url.searchParams));
   if (!params.success) return fail("Invalid filters.", 400);
+  let running: string | undefined;
   try {
     const session = await account();
     if (!session) return fail("Sign in to view your analytics.", 401);
@@ -59,19 +46,30 @@ async function report(request: Request, generate: boolean) {
     const enabled = Boolean(key && /^gemini-[a-z0-9.-]{1,90}$/.test(model));
     if (generate && (!key || !enabled))
       return fail("Gemini is unavailable.", 503);
+    const user = session.user.id;
+    if (!allow("read:" + user, 30))
+      return fail("Refresh analytics in a minute.", 429);
+    if (generate) {
+      if (active.has(user))
+        return fail("An insight is already being generated.", 409);
+      if (!allow("generate:" + user, 3) || !allow("global", 30))
+        return fail(
+          "Please wait a minute before requesting another insight.",
+          429,
+        );
+      running = user;
+      active.add(user);
+    }
     const data = await loadAnalytics(session, params.data);
     if (!generate || !key) return Response.json({ data, enabled }, { headers });
     if (!data.current.reviews)
       return fail("Select a period with at least one review.", 422);
-    if (!throttle(session.user.id))
-      return fail(
-        "Please wait a minute before requesting another insight.",
-        429,
-      );
+    if (request.signal.aborted) return fail("Request interrupted.", 408);
     const ticket = await reserveUsage(session.user.id, "insight");
     let success = false;
     try {
       const advice = await askGemini(data, key, model, request.signal);
+      if (request.signal.aborted) return fail("Request interrupted.", 408);
       success = true;
       return Response.json({ data, enabled, advice }, { headers });
     } catch {
@@ -92,6 +90,8 @@ async function report(request: Request, generate: boolean) {
         : "Could not load analytics for these filters. Try again or choose file reviews.",
       503,
     );
+  } finally {
+    if (running) active.delete(running);
   }
 }
 export function GET(request: Request) {

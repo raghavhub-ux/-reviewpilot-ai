@@ -1,13 +1,31 @@
 import "server-only";
 import { admin } from "@/lib/supabase/admin";
 export { admin };
-import { retrieve, persist } from "../rag/retrieve";
-import { defaultModel, reviewChanges } from "../gemini";
+import { retrieve, persist, buildQuery } from "../rag/retrieve";
+import { defaultModel, reviewChanges, ReviewFailure } from "../gemini";
+import type { ReviewError } from "@/lib/review-errors";
 import { access, changes, getPull, Problem, type Installation } from "./github";
-import { context } from "./patch";
+import { context, withheldNote, withNote } from "./patch";
 import { reserveUsage, UsageError, type UsageTicket } from "../billing/usage";
 
-export async function processOne(target?: string) {
+const failures: Partial<Record<ReviewError, string>> = {
+  limited: "Gemini quota or rate limit reached. Try again later.",
+  timeout: "Gemini timed out. Split this change if it keeps happening.",
+  malformed: "Gemini returned an incomplete or invalid review.",
+  blocked: "Gemini declined to review this change.",
+  credentials: "Gemini rejected the server credentials.",
+  model: "Gemini rejected the request. Check the configured model.",
+  upstream: "Gemini is temporarily unavailable.",
+};
+// Repeating these cannot succeed and would spend more requests.
+const permanent: ReviewError[] = ["blocked", "credentials", "model"];
+
+// One immediate retry for steps that follow a paid response.
+const twice = <T>(step: () => PromiseLike<T>) =>
+  Promise.resolve(step()).catch(() => step());
+
+export async function processOne(target?: string, signal?: AbortSignal) {
+  if (signal?.aborted) return false;
   const db = admin();
   const { data: job } = await db
     .rpc("claim_pr", target ? { target } : {})
@@ -38,6 +56,7 @@ export async function processOne(target?: string) {
   };
   let ticket: UsageTicket | undefined;
   let completed = false;
+  let generated = false;
   try {
     const { data: repo } = await db
       .from("github_repositories")
@@ -63,37 +82,45 @@ export async function processOne(target?: string) {
       await mark("skipped", "Outdated, closed or draft pull request.");
       return true;
     }
-    const files = context(await changes(git, p));
+    const all = await changes(git, p);
+    const files = context(all);
+    const notice = withheldNote(all);
     if (!files.length)
-      throw new Problem("No eligible additions to review.", 422);
+      throw new Problem(
+        ("No eligible additions to review. " + notice).trim(),
+        422,
+      );
     if (JSON.stringify(files).length > 120000)
       throw new Problem("Review context too large. Split this change.", 413);
     const key = process.env.GEMINI_API_KEY,
       model = process.env.GEMINI_MODEL?.trim() || defaultModel;
     if (!key) throw new Problem("Configure Gemini before retrying.", 400);
+    signal?.throwIfAborted();
     ticket = await reserveUsage(job.user_id, "pr");
     const evidence = repo.rag_pr_enabled
       ? await retrieve(
           job.user_id,
           repo.id,
-          files
-            .map(
-              (f) =>
-                f.path +
-                " " +
-                f.lines
-                  .filter((l) => l.added)
-                  .map((l) => l.text)
-                  .join("\n")
-                  .slice(0, 500),
-            )
-            .join("\n"),
+          buildQuery(
+            files.map((f) =>
+              [
+                f.path,
+                ...f.lines.filter((l) => l.added).map((l) => l.text.slice(1)),
+              ].join("\n"),
+            ),
+          ),
           files.map((f) => f.path),
           p.base_sha,
+          undefined,
+          signal,
         )
       : undefined;
-    const report = await reviewChanges(files, key, model, evidence);
-    const current = await getPull(git, job.number);
+    signal?.throwIfAborted();
+    const report = await reviewChanges(files, key, model, evidence, signal);
+    // A finished response is saved even if the caller has since disconnected.
+    generated = true;
+    if (notice) report.summary = withNote(report.summary, notice);
+    const current = await twice(() => getPull(git, job.number));
     if (
       current.sha !== job.sha ||
       current.base_sha !== p.base_sha ||
@@ -106,22 +133,34 @@ export async function processOne(target?: string) {
       );
       return true;
     }
-    const { data: reviewId } = await db
-      .rpc("finish_pr", {
-        j: job.id,
-        l: job.lease,
-        p: {
-          ...report,
-          model,
-          base_sha: p.base_sha,
-          files: files.map((f) => f.path),
-        },
-      })
-      .throwOnError();
+    const held = ticket;
+    const { data: reviewId } = await twice(() =>
+      db
+        .rpc(held.id ? "finish_metered_pr" : "finish_pr", {
+          ...(held.id ? { p_ticket: held.id } : {}),
+          j: job.id,
+          l: job.lease,
+          p: {
+            ...report,
+            model,
+            base_sha: p.base_sha,
+            files: files.map((f) => f.path),
+          },
+        })
+        .throwOnError(),
+    );
     completed = Boolean(reviewId);
     if (reviewId && evidence)
       await persist(job.user_id, reviewId, evidence, true).catch(() => null);
   } catch (e) {
+    if (signal?.aborted && !generated) {
+      // The attempt still counts, which bounds repeated provider calls.
+      await mark(
+        job.attempts < 3 ? "queued" : "failed",
+        "Review was interrupted before it finished.",
+      );
+      return true;
+    }
     if (e instanceof UsageError) {
       await mark(
         e.status === 503 && job.attempts < 3 ? "queued" : "failed",
@@ -129,17 +168,25 @@ export async function processOne(target?: string) {
       );
       return true;
     }
+    const code = e instanceof ReviewFailure ? e.code : undefined;
+    // Never pay for a second generation automatically. Bad output gets one
+    // retry; transient provider errors get two.
     const retry =
-      job.attempts < 3 &&
+      !generated &&
+      job.attempts < (code === "malformed" ? 2 : 3) &&
+      !(code && permanent.includes(code)) &&
       (!(e instanceof Problem) || e.status >= 500 || e.status === 429);
     await mark(
       retry ? "queued" : "failed",
-      e instanceof Problem
-        ? e.message
-        : "Review failed. Check Gemini and database settings.",
+      generated
+        ? "The review was generated but could not be saved. Run it again."
+        : e instanceof Problem
+          ? e.message
+          : ((code && failures[code]) ??
+            "Review failed. Check Gemini and database settings."),
     );
   } finally {
-    if (ticket)
+    if (ticket && !(completed && ticket.id))
       await ticket
         .finish(completed)
         .catch(() => console.error("PR review usage finalization failed"));

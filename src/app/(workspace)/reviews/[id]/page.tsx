@@ -2,14 +2,30 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CodeXml, Download } from "lucide-react";
-import { useDemo } from "@/demo/provider";
+import { useDemo, useSavedReport } from "@/demo/provider";
 import { Heading } from "@/components/workspace/common";
 import { ReviewDetail } from "@/components/workspace/review-detail";
 import { Button } from "@/components/ui/button";
 export default function Result() {
-  const { data, base } = useDemo();
+  const { base } = useDemo();
   const { id } = useParams();
-  const report = data.reports.find((r) => r.id === id);
+  const { report, loading, failed } = useSavedReport(
+    typeof id === "string" ? id : null,
+  );
+  if (loading)
+    return (
+      <div className="panel animate-pulse p-6" role="status">
+        Loading saved code…
+      </div>
+    );
+  if (failed)
+    return (
+      <div className="panel p-6" role="alert">
+        Could not load saved code.{" "}
+        <button onClick={() => location.reload()}>Retry</button>
+      </div>
+    );
+
   if (!report)
     return (
       <Heading

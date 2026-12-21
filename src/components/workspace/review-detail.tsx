@@ -12,7 +12,7 @@ const Comparison = dynamic(
   () => import("./monaco").then((module) => module.Comparison),
   {
     ssr: false,
-    loading: () => <p className="p-6 muted">Loading comparison…</p>,
+    loading: () => <p role="status" className="p-6 muted">Loading comparison…</p>,
   },
 );
 export function ReviewDetail({ report }: { report: Report }) {

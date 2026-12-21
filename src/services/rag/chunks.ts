@@ -23,10 +23,18 @@ export function sourcePath(path: string) {
     !sensitive(path)
   );
 }
-export function safeText(text: string) {
+// A long token is only treated as a likely secret when it mixes upper case,
+// lower case and digits. Hex digests and long identifiers are ordinary source.
+function opaque(text: string) {
+  return (text.match(/[A-Za-z0-9+/=_-]{64,}/g) ?? []).some(
+    (token) => /[a-z]/.test(token) && /[A-Z]/.test(token) && /\d/.test(token),
+  );
+}
+export function safeText(text: string, path?: string) {
   return (
-    !sensitive(text) &&
-    !/[\x00-\x08\x0e-\x1f\ufffd]|git-lfs.github.com\/spec|(?:password|secret|api[_-]?key|client_secret|access.token)\s*[:=]\s*['"]|\b[A-Za-z0-9+/=_-]{64,}\b/i.test(
+    !sensitive(text, path) &&
+    !opaque(text) &&
+    !/[\x00-\x08\x0e-\x1f\ufffd]|git-lfs.github.com\/spec|(?:password|secret|api[_-]?key|client_secret|access.token)\s*[:=]\s*['"]/i.test(
       text,
     )
   );
@@ -40,7 +48,7 @@ export function chunkCode(
   overlap: number,
 ): Chunk[] {
   const language = languageFor(path);
-  if (!language || !sourcePath(path) || !safeText(source)) return [];
+  if (!language || !sourcePath(path) || !safeText(source, path)) return [];
   const lines = source.split(/\r\n?|\n/);
   if (lines.some((l) => Buffer.byteLength(l) > 1500)) return [];
   const chunks: Chunk[] = [];

@@ -2,18 +2,24 @@
 import { PullStats } from "./pr-stats";
 import { useState } from "react";
 import Link from "next/link";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  Cell,
-  PieChart,
-  Pie,
-} from "recharts";
+import dynamic from "next/dynamic";
+const ActivityChart = dynamic(
+  () => import("./overview-charts").then((m) => m.ActivityChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="h-full animate-pulse bg-muted rounded"
+        role="status"
+        aria-label="Loading chart"
+      />
+    ),
+  },
+);
+const SeverityChart = dynamic(
+  () => import("./overview-charts").then((m) => m.SeverityChart),
+  { ssr: false },
+);
 import {
   ArrowRight,
   FileCheck2,
@@ -25,17 +31,10 @@ import { Heading, NewReview, ReviewList } from "./common";
 import { useDemo } from "@/demo/provider";
 import { Button } from "@/components/ui/button";
 import { severityStyle } from "../review";
-import { type Report, severities as levels } from "@/lib/models";
+import { type HistoryItem, severities as levels } from "@/lib/models";
 
 const colors = ["#e11d48", "var(--danger)", "var(--warning)", "var(--info)"];
-const tooltip = {
-  background: "var(--panel)",
-  border: "1px solid var(--line)",
-  borderRadius: 8,
-  fontSize: 12,
-  color: "var(--fg)",
-};
-function average(items: Report[]) {
+function average(items: HistoryItem[]) {
   return items.length
     ? Math.round(items.reduce((a, r) => a + r.score, 0) / items.length)
     : "—";
@@ -62,20 +61,19 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
       }),
     };
   });
-  const items = reports.filter(
-    (r) =>
-      (!repo || repo === r.repo) &&
-      calendar.some((d) => d.date === new Date(r.created).toDateString()),
-  );
-  const series = calendar.map(({ label, date }) => {
-    const group = items.filter(
-      (r) => new Date(r.created).toDateString() === date,
-    );
-    return {
-      label,
-      Reviews: group.length,
-      Issues: group.reduce((n, r) => n + r.findings.length, 0),
-    };
+  const series = calendar.map(({ label }) => ({
+    label,
+    Reviews: 0,
+    Issues: 0,
+  }));
+  const byDate = new Map(calendar.map(({ date }, i) => [date, series[i]]));
+  const items = reports.filter((r) => {
+    if (repo && repo !== r.repo) return false;
+    const bucket = byDate.get(new Date(r.created).toDateString());
+    if (!bucket) return false;
+    bucket.Reviews++;
+    bucket.Issues += r.findings.length;
+    return true;
   });
   const issues = items.flatMap((r) => r.findings);
   const breakdown = levels.map((level, i) => ({
@@ -190,81 +188,13 @@ export function Overview({ analytics = false }: { analytics?: boolean }) {
             </select>
           </div>
           <div className="h-[220px] text-xs">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={series}
-                margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="activity" x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="0%"
-                      stopColor="var(--brand)"
-                      stopOpacity=".3"
-                    />
-                    <stop
-                      offset="100%"
-                      stopColor="var(--brand)"
-                      stopOpacity="0"
-                    />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  vertical={false}
-                  stroke="var(--line)"
-                  strokeDasharray="4 4"
-                />
-                <XAxis
-                  dataKey="label"
-                  axisLine={false}
-                  tickLine={false}
-                  tickMargin={10}
-                  minTickGap={18}
-                  stroke="var(--muted)"
-                />
-                <YAxis
-                  width={26}
-                  axisLine={false}
-                  tickLine={false}
-                  allowDecimals={false}
-                  stroke="var(--muted)"
-                />
-                <Tooltip contentStyle={tooltip} />
-                <Area
-                  dataKey={metric}
-                  type="monotone"
-                  stroke="var(--brand)"
-                  strokeWidth={2.5}
-                  dot={{ fill: "var(--panel)", r: 3 }}
-                  fill="url(#activity)"
-                  isAnimationActive={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            <ActivityChart metric={metric} series={series} />
           </div>
         </section>
         <section className="panel p-5 sm:p-6 min-w-0">
           <h2 className="font-semibold">Issue severity</h2>
           <div className="relative h-40 my-2">
-            {issues.length > 0 && (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={breakdown}
-                    dataKey="value"
-                    innerRadius={55}
-                    outerRadius={70}
-                    paddingAngle={3}
-                    stroke="none"
-                    isAnimationActive={false}
-                  >
-                    {breakdown.map((b) => (
-                      <Cell key={b.name} fill={b.fill} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-            )}
+            {issues.length > 0 && <SeverityChart breakdown={breakdown} />}
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <strong className="text-3xl font-semibold">
                 {issues.length}

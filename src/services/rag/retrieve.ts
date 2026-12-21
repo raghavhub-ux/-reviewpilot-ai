@@ -6,9 +6,35 @@ import { readName } from "@/lib/github";
 import { type Config, settings } from "./config";
 import { authorized, head } from "./github";
 import { safeText, sourcePath, hash, type Chunk } from "./chunks";
+import { isSource } from "../pr/patch";
 import { embed, pinecone, type Scope } from "./providers";
 
 type Match = { id: string; path: string; score: number };
+
+const queryLimit = 1800;
+const declared =
+  /\b(?:function|class|def|interface|type|struct|trait|enum|fn|func|const|let)\s+(?:\([^)]*\)\s*)?([A-Za-z_$][\w$]*)/g;
+const called = /\b([A-Za-z_$][\w$]{3,})\s*\(/g;
+// Give each part a share of the embedding budget. Declared and called names from
+// the whole part come first, so large files are not represented only by imports.
+export function buildQuery(parts: string[]) {
+  const joined = parts.join("\n");
+  if (joined.length <= queryLimit) return joined;
+  const share = Math.max(100, Math.floor(queryLimit / parts.length));
+  return parts
+    .map((part) => {
+      const [head, ...lines] = part.split("\n");
+      const body = lines.join("\n");
+      const names = new Set(
+        [...body.matchAll(declared), ...body.matchAll(called)].map((m) => m[1]),
+      );
+      return [head, [...names].join(" "), ...lines.filter((l) => l.trim())]
+        .join("\n")
+        .slice(0, share);
+    })
+    .join("\n")
+    .slice(0, queryLimit);
+}
 export const unavailable = (): Evidence => ({
   status: "unavailable",
   sources: [],
@@ -33,7 +59,7 @@ export function select(
 ): Evidence {
   const sources: Source[] = [];
   const seen = new Set<string>();
-  const names = new Set(query.match(/[a-zA-Z_]\w{3,}/g) ?? []);
+  const names = new Set(query.match(/[A-Za-z_$][\w$]{2,}/g) ?? []);
   const ranked = matches
     .filter(
       (m) =>
@@ -46,23 +72,27 @@ export function select(
       if (
         !chunk ||
         !sourcePath(chunk.path) ||
-        !safeText(chunk.text) ||
+        !safeText(chunk.text, chunk.path) ||
         hash(chunk.text) !== chunk.hash ||
         chunk.end - chunk.start + 1 !== chunk.text.split("\n").length ||
         chunk.start < 1
       )
         return [];
       const stem = chunk.path.split("/").pop()!.split(".")[0];
-      const related = chunk.text.match(
-        /(?:function|class|def|interface|type|struct|fn|func|const)\s+(\w+)/,
-      )?.[1];
+      const related = [...chunk.text.matchAll(declared)].some((d) =>
+        names.has(d[1]),
+      );
+      // Whole-word match: "api" must not match inside "apiKey".
+      const named = new RegExp(
+        `(?<![\\w-])${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`,
+      ).test(query);
       return [
         {
           ...chunk,
           weight:
             m.score +
-            (stem.length > 2 && query.includes(stem) ? 0.08 : 0) +
-            (related && names.has(related) ? 0.05 : 0),
+            (stem.length > 2 && named ? 0.08 : 0) +
+            (related ? 0.05 : 0),
         },
       ];
     })
@@ -107,21 +137,21 @@ export async function retrieve(
   excluded: string[],
   baseSha?: string,
   filename?: string,
+  caller?: AbortSignal,
 ): Promise<Evidence> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = AbortSignal.timeout(12000);
+  const signal = caller ? AbortSignal.any([timeout, caller]) : timeout;
+  if (signal.aborted) return unavailable();
+  const stopped = Promise.withResolvers<Evidence>();
+  const stop = () => stopped.resolve(unavailable());
+  signal.addEventListener("abort", stop, { once: true });
   try {
     return await Promise.race([
-      lookup(controller.signal, user, id, query, excluded, baseSha, filename),
-      new Promise<Evidence>((resolve) => {
-        timer = setTimeout(() => {
-          controller.abort();
-          resolve(unavailable());
-        }, 12000);
-      }),
+      lookup(signal, user, id, query, excluded, baseSha, filename),
+      stopped.promise,
     ]);
   } finally {
-    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
   }
 }
 async function lookup(
@@ -135,7 +165,12 @@ async function lookup(
 ): Promise<Evidence> {
   try {
     const c = settings();
-    if (!c || !safeText(query)) return unavailable();
+    // A file review names its file; a PR query is built from the changed paths,
+    // whose patches were already screened one by one.
+    const path = filename
+      ? readName(filename).file
+      : excluded.find((p) => isSource(p));
+    if (!c || !safeText(query, path)) return unavailable();
     const db = admin();
     const { data: repo } = await db
       .from("github_repositories")
@@ -174,14 +209,27 @@ async function lookup(
     const git = await authorized(repo, check);
     if ((baseSha ?? (await head(git)).sha) !== scope.commit_sha)
       return { status: "outdated", sources: [] };
-    const store = await pinecone(c, check).open();
+    const store = await pinecone(c, check, signal).open();
     const [vector] = await embed(
       c,
-      ["task: code retrieval | query: " + query.slice(0, 1800)],
+      ["task: code retrieval | query: " + buildQuery([query])],
       check,
+      signal,
     );
     const matches = await store.search(scope, vector);
-    const paths = [...new Set(matches.map((m) => m.path).filter(sourcePath))];
+    const paths = [
+      ...new Set(
+        matches
+          .filter(
+            (m) =>
+              Number.isFinite(m.score) &&
+              m.score >= c.RAG_THRESHOLD &&
+              !excluded.includes(m.path),
+          )
+          .map((m) => m.path)
+          .filter(sourcePath),
+      ),
+    ];
     if (!paths.length) return { status: "empty", sources: [] };
     const { data: files } = await db
       .from("rag_files")
@@ -190,12 +238,16 @@ async function lookup(
       .eq("repo_id", id)
       .eq("job_id", scope.id)
       .in("path", paths)
+      .abortSignal(signal)
       .throwOnError();
     const { data: ready } = await db
       .from("rag_jobs")
       .select("id")
       .eq("id", scope.id)
+      .eq("user_id", user)
+      .eq("repo_id", id)
       .eq("status", "ready")
+      .abortSignal(signal)
       .maybeSingle()
       .throwOnError();
     if (!ready) return unavailable();
