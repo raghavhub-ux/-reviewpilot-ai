@@ -63,6 +63,15 @@ test("schema verification reports missing objects and detects permission drift",
       "pull_requests",
       "billing_usage",
     ]);
+
+    await db.exec(`drop index if exists public.rag_cleanup_owner;
+      create index rag_cleanup_owner on public.rag_cleanup(repo_id, user_id);`);
+    const index = async () =>
+      (await inventory()).find((row) => row.object_name === "rag_cleanup_owner");
+    assert.equal((await index())?.status, "CHECK");
+    await db.exec(`drop index public.rag_cleanup_owner;
+      create index rag_cleanup_owner on public.rag_cleanup(user_id, repo_id);`);
+    assert.equal((await index())?.status, "OK");
   } finally {
     await db.close();
   }
