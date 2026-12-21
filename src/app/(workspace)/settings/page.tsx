@@ -19,12 +19,12 @@ import {
 } from "@/components/ui/dialog";
 
 export default function Settings() {
-  const { data, update, reset, userId, email } = useDemo();
-  const { theme, setTheme } = useTheme();
+  const { data, update, reset, userId, email, accountTheme } = useDemo();
+  const { resolvedTheme, setTheme } = useTheme();
   const [name, setName] = useState(data.name);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  async function save(patch: Partial<typeof data>, dark?: boolean) {
+  async function save(patch: Partial<typeof data>) {
     setBusy(true);
     setNotice("");
     try {
@@ -39,14 +39,13 @@ export default function Settings() {
                 .single()
             : await browser()
                 .from("user_preferences")
-                .update({ ...patch, dark })
+                .update(patch)
                 .eq("user_id", userId)
                 .select("user_id")
                 .single();
         if (result.error) throw result.error;
       }
       update(patch);
-      if (dark !== undefined) setTheme(dark ? "dark" : "light");
       setNotice(userId ? "Changes saved." : "Saved in this tab.");
     } catch {
       setNotice("Save failed. Please retry.");
@@ -92,9 +91,17 @@ export default function Settings() {
           <label className="flex items-center justify-between py-5 text-sm">
             Dark mode
             <Switch
-              checked={theme === "dark"}
-              disabled={busy}
-              onCheckedChange={(on) => save({}, on)}
+              checked={accountTheme?.dark ?? resolvedTheme === "dark"}
+              aria-disabled={accountTheme?.saving || undefined}
+              onCheckedChange={(on) => {
+                setNotice("");
+                if (accountTheme) {
+                  accountTheme.setDark(on);
+                } else {
+                  setTheme(on ? "dark" : "light");
+                  setNotice("Saved in this tab.");
+                }
+              }}
             />
           </label>
           <label className="flex gap-4 items-center justify-between py-5 text-sm">

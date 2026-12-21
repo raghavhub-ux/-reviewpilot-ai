@@ -18,7 +18,7 @@ export default function Monaco({
   readOnly: boolean;
   onChange: (code: string) => void;
 }) {
-  const { resolvedTheme } = useTheme();
+  const { forcedTheme, resolvedTheme } = useTheme();
   return (
     <Editor
       height="clamp(330px,55vh,720px)"
@@ -40,7 +40,7 @@ export default function Monaco({
           noSemanticValidation: true,
         });
       }}
-      theme={resolvedTheme === "dark" ? "pilot" : "light"}
+      theme={(forcedTheme ?? resolvedTheme) === "dark" ? "pilot" : "light"}
       options={{
         readOnly,
         links: false,
@@ -69,7 +69,7 @@ export function Comparison({
   improved: string;
   language: Language;
 }) {
-  const { resolvedTheme } = useTheme();
+  const { forcedTheme, resolvedTheme } = useTheme();
   return (
     <DiffEditor
       height="clamp(320px,52vh,670px)"
@@ -89,7 +89,7 @@ export function Comparison({
       original={original}
       modified={improved}
       language={language}
-      theme={resolvedTheme === "dark" ? "vs-dark" : "light"}
+      theme={(forcedTheme ?? resolvedTheme) === "dark" ? "vs-dark" : "light"}
       options={{
         readOnly: true,
         originalEditable: false,

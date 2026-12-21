@@ -54,16 +54,24 @@ test("diff editor survives rapid toggling and navigation while loading", async (
   }
   await toggle.click();
   await expect(page.locator(".monaco-diff-editor")).toBeVisible();
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator(".monaco-diff-editor")).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(width);
+  }
   for (const wait of [20, 700, 20, 700]) {
-    await page.goto("/dashboard");
+    await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
     await page.goto("/reviews/" + id);
-    await page
-      .getByRole("button", { name: /Compare changes|Show improved/ })
-      .click()
-      .catch(() => undefined);
+    await toggle.click();
     await page.waitForTimeout(wait);
   }
-  await page.goto("/dashboard");
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await page.waitForTimeout(400);
   expect(errors).toEqual([]);
 });

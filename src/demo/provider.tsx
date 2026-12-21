@@ -1,11 +1,12 @@
 "use client";
 import { loadAccount, loadReport } from "@/lib/supabase/history";
-import { useTheme } from "next-themes";
+import { useAccountThemeOverride, type AccountTheme } from "@/components/theme";
 import { browser, signOut } from "@/lib/supabase/browser";
 import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -48,6 +49,7 @@ const Demo = createContext<{
   base: string;
   userId?: string;
   email?: string;
+  accountTheme?: AccountTheme;
   update: (patch: Partial<Workspace>) => void;
   reset: () => void;
 } | null>(null);
@@ -68,7 +70,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     }
   }, [data]);
   if (!hydrated)
-    return <main className="p-10 muted">Loading demo workspace…</main>;
+    return (
+      <main role="status" className="p-10 muted">
+        Loading demo workspace…
+      </main>
+    );
   return (
     <Demo.Provider
       value={{
@@ -102,8 +108,12 @@ export function AccountProvider({
   userId: string;
   email: string;
 }) {
-  const { setTheme } = useTheme();
   const [state, setState] = useState("loading");
+  const [dark, setDark] = useState(true);
+  const [savingTheme, setSavingTheme] = useState(false);
+  const [themeError, setThemeError] = useState(false);
+  const themeWrite = useRef(false);
+  useAccountThemeOverride(state === "ready" ? dark : undefined);
   const [data, setData] = useState<Workspace>({
     name: email || "Reviewer",
     wrap: true,
@@ -114,10 +124,10 @@ export function AccountProvider({
   useEffect(() => {
     let cancelled = false;
     loadAccount(userId)
-      .then(({ dark, ...workspace }) => {
+      .then(({ dark: savedDark, ...workspace }) => {
         if (cancelled) return;
         setData({ ...workspace, repositories: [] });
-        setTheme(dark ? "dark" : "light");
+        setDark(savedDark);
         setState("ready");
       })
       .catch(() => {
@@ -139,7 +149,29 @@ export function AccountProvider({
       cancelled = true;
       subscription.unsubscribe();
     };
-  }, [userId, setTheme]);
+  }, [userId]);
+
+  async function saveTheme(nextDark: boolean) {
+    if (themeWrite.current || nextDark === dark) return;
+    themeWrite.current = true;
+    setSavingTheme(true);
+    setThemeError(false);
+    try {
+      const { error } = await browser()
+        .from("user_preferences")
+        .update({ dark: nextDark })
+        .eq("user_id", userId)
+        .select("user_id")
+        .single();
+      if (error) throw error;
+      setDark(nextDark);
+    } catch {
+      setThemeError(true);
+    } finally {
+      themeWrite.current = false;
+      setSavingTheme(false);
+    }
+  }
   if (state === "loading")
     return (
       <main role="status" className="animate-pulse p-8 space-y-4">
@@ -176,6 +208,12 @@ export function AccountProvider({
         data,
         userId,
         email,
+        accountTheme: {
+          dark,
+          saving: savingTheme,
+          error: themeError,
+          setDark: saveTheme,
+        },
         base: "",
         update: (patch) => setData((old) => ({ ...old, ...patch })),
         reset: () => {},

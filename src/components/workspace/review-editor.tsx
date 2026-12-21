@@ -30,7 +30,7 @@ import { examples } from "@/demo/fixtures";
 import { checkSnippet } from "@/demo/checks";
 const Monaco = dynamic(() => import("@/components/workspace/monaco"), {
   ssr: false,
-  loading: () => <p className="p-8 muted">Loading editor…</p>,
+  loading: () => <p role="status" className="p-8 muted">Loading editor…</p>,
 });
 
 export function ReviewEditor({ initialInput }: { initialInput: Snippet }) {

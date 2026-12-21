@@ -30,14 +30,14 @@ function highlight(line: string) {
     .map((token, i) => {
       if (i % 2 === 0) return token;
       const color = /^['"]/.test(token)
-        ? "text-emerald-700 dark:text-emerald-300"
+        ? "text-emerald-800 dark:text-emerald-300"
         : /^(any|null|true|false|void)$/.test(token)
-          ? "text-orange-700 dark:text-orange-300"
+          ? "text-orange-800 dark:text-orange-300"
           : /^(import|export|from|async|await|function|const|var|return|if|def|class|func|fn|let|package|public|static)$/.test(
                 token,
               )
-            ? "text-purple-600 dark:text-[#ca9aff]"
-            : "text-blue-600 dark:text-[#80beff]";
+            ? "text-purple-700 dark:text-[#ca9aff]"
+            : "text-blue-700 dark:text-[#80beff]";
       return (
         <span key={i} className={color}>
           {token}
@@ -54,8 +54,9 @@ export function CodeView({
 }) {
   return (
     <div
-      className="min-w-0 overflow-auto font-mono text-[13px] leading-7 py-4 bg-background/50 max-h-[600px]"
+      className="min-w-0 overflow-auto font-mono text-[13px] leading-7 py-4 bg-background/50 max-h-[600px] focus-visible:outline-offset-[-2px]"
       tabIndex={0}
+      role="region"
       aria-label="Reviewed source"
     >
       <div className="min-w-full w-max">
@@ -69,7 +70,10 @@ export function CodeView({
                 issue && severityStyle[issue.severity].bg,
               )}
             >
-              <span className="inline-block w-12 mr-5 text-right text-muted-foreground select-none">
+              <span
+                aria-hidden="true"
+                className="inline-block w-12 mr-5 text-right text-muted-foreground select-none"
+              >
                 {i + 1}
               </span>
               {line.length < 1500 ? highlight(line) : line}
@@ -103,7 +107,7 @@ export function Findings({ items }: { items: Finding[] }) {
               {title}
               <span
                 className={cn(
-                  "ml-auto py-0.5 px-2 rounded text-[11px]",
+                  "ml-auto shrink-0 whitespace-nowrap py-0.5 px-2 rounded text-[11px]",
                   bg,
                   color,
                 )}
