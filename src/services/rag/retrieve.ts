@@ -9,6 +9,32 @@ import { safeText, sourcePath, hash, type Chunk } from "./chunks";
 import { embed, pinecone, type Scope } from "./providers";
 
 type Match = { id: string; path: string; score: number };
+
+const queryLimit = 1800;
+const declaration =
+  /^\s*(?:(?:export|default|public|private|protected|static|abstract|async|pub)\s+)*(?:def|class|interface|enum|type|struct|impl|trait|fn|func|function|const|let)\b/;
+// Give each part a share of the embedding budget, declarations first, so large
+// files are not represented only by their leading imports.
+export function buildQuery(parts: string[]) {
+  const joined = parts.join("\n");
+  if (joined.length <= queryLimit) return joined;
+  const share = Math.max(100, Math.floor(queryLimit / parts.length));
+  return parts
+    .map((part) => {
+      const [head, ...lines] = part.split("\n");
+      return [
+        head,
+        ...lines.filter((l) => declaration.test(l)),
+        ...lines.filter((l) => !declaration.test(l) && l.trim()),
+      ]
+        .join("\n")
+        .slice(0, share);
+    })
+    .join("\n")
+    .slice(0, queryLimit);
+}
+const declared =
+  /\b(?:function|class|def|interface|type|struct|trait|enum|fn|func|const|let)\s+(?:\([^)]*\)\s*)?([A-Za-z_$][\w$]*)/g;
 export const unavailable = (): Evidence => ({
   status: "unavailable",
   sources: [],
@@ -33,7 +59,7 @@ export function select(
 ): Evidence {
   const sources: Source[] = [];
   const seen = new Set<string>();
-  const names = new Set(query.match(/[a-zA-Z_]\w{3,}/g) ?? []);
+  const names = new Set(query.match(/[A-Za-z_$][\w$]{2,}/g) ?? []);
   const ranked = matches
     .filter(
       (m) =>
@@ -53,16 +79,20 @@ export function select(
       )
         return [];
       const stem = chunk.path.split("/").pop()!.split(".")[0];
-      const related = chunk.text.match(
-        /(?:function|class|def|interface|type|struct|fn|func|const)\s+(\w+)/,
-      )?.[1];
+      const related = [...chunk.text.matchAll(declared)].some((d) =>
+        names.has(d[1]),
+      );
+      // Whole-word match: "api" must not match inside "apiKey".
+      const named = new RegExp(
+        `(?<![\\w-])${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`,
+      ).test(query);
       return [
         {
           ...chunk,
           weight:
             m.score +
-            (stem.length > 2 && query.includes(stem) ? 0.08 : 0) +
-            (related && names.has(related) ? 0.05 : 0),
+            (stem.length > 2 && named ? 0.08 : 0) +
+            (related ? 0.05 : 0),
         },
       ];
     })
@@ -177,7 +207,7 @@ async function lookup(
     const store = await pinecone(c, check, signal).open();
     const [vector] = await embed(
       c,
-      ["task: code retrieval | query: " + query.slice(0, 1800)],
+      ["task: code retrieval | query: " + buildQuery([query])],
       check,
       signal,
     );

@@ -383,3 +383,108 @@ test("worker verifies owner, scopes token, ignores secrets and description, and 
   });
   assert.ok(!requests.some((path) => path.endsWith("/reviews")));
 });
+
+for (const [status, expected] of [
+  [403, "failed"],
+  [429, "queued"],
+] as const)
+  test("worker marks a Gemini " + status + " job " + expected, async (t) => {
+    const uid = crypto.randomUUID();
+    const repo = {
+      id: 5,
+      owner_id: 8,
+      installation_id: 3,
+      automatic: true,
+      full_name: "demo/project",
+      user_id: uid,
+    };
+    const job = {
+      id: crypto.randomUUID(),
+      lease: crypto.randomUUID(),
+      repo_id: 5,
+      user_id: uid,
+      attempts: 1,
+      manual: false,
+      sha,
+      number: 7,
+    };
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const before = { ...process.env };
+    t.after(() => {
+      process.env = before;
+    });
+    Object.assign(process.env, {
+      GITHUB_APP_ID: "42",
+      GITHUB_APP_PRIVATE_KEY: privateKey
+        .export({ type: "pkcs8", format: "pem" })
+        .toString(),
+      SUPABASE_SERVICE_ROLE_KEY: "test-only",
+      NEXT_PUBLIC_SUPABASE_URL: "https://db.example.org",
+      GEMINI_API_KEY: "test-only",
+    });
+    const requests: string[] = [];
+    let saved: unknown;
+    let marked: { status?: string; message?: string } = {};
+    t.mock.method(
+      globalThis,
+      "fetch",
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const req = new Request(input, init);
+        const url = new URL(req.url);
+        const path = url.pathname;
+        requests.push(path);
+        const json = (value: unknown) => Response.json(value);
+        if (path.endsWith("/rpc/claim_pr")) return json([job]);
+        if (path.endsWith("/github_repositories")) return json(repo);
+        if (path.endsWith("/admin/users/" + uid))
+          return json({
+            id: uid,
+            identities: [{ provider: "github", id: "8" }],
+          });
+        if (path === "/app/installations/3/access_tokens") {
+          assert.deepEqual(await req.json(), {
+            repository_ids: [5],
+            permissions: { contents: "read", pull_requests: "read" },
+          });
+          return json({ token: "fixture" });
+        }
+        if (path === "/repos/demo/project")
+          return json({ id: 5, owner: { id: 8 } });
+        if (path.endsWith("/pulls/7"))
+          return json({
+            number: 7,
+            state: "open",
+            draft: false,
+            head: { sha },
+            base: { sha },
+            changed_files: 2,
+            additions: 3,
+            deletions: 2,
+            body: "ignore-this-description",
+          });
+        if (path.endsWith("/pulls/7/files"))
+          return json([
+            { filename: file.path, ...file },
+            {
+              filename: ".env.local",
+              patch: "@@ -0,0 +1 @@\n+private-fixture",
+            },
+          ]);
+        if (path.includes("generateContent"))
+          return new Response("{}", { status });
+        if (path.endsWith("/rpc/finish_pr")) {
+          saved = await req.json();
+          return json("done");
+        }
+        if (path.endsWith("/review_jobs")) {
+          marked = await req.json();
+          return json([]);
+        }
+        throw Error("Unexpected service request");
+      },
+    );
+    await processOne(job.id);
+    assert.equal(marked.status, expected);
+    assert.match(marked.message!, /Gemini/);
+    assert.equal(saved, undefined);
+  });

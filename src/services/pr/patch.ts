@@ -6,10 +6,25 @@ export function safePath(path: string) {
     path,
   );
 }
+// Assigned values that only reference a secret: an env lookup, a type or a
+// call without arguments. They must end the statement, so a literal fallback
+// such as `process.env.X || "abc123"` is still caught.
+const reference =
+  /(?!(?:process\.env\.\w+|string|number|boolean|undefined|unknown|(?:await\s+)?[A-Za-z_$][\w$.]*\(\))[ \t]*(?:[;,)}]|\r?$))/
+    .source;
+const secrets = [
+  /-----BEGIN .*PRIVATE KEY/i,
+  new RegExp(
+    `(?:api[_-]?key|token|secret|password|passwd|authorization|access_key|database_url)["']?\\s*[:=]\\s*${reference}["'\`]?[^\\s]{4,}`,
+    "im",
+  ),
+  // The boundary stops words such as "task-management-system" matching "sk-".
+  /(?<![A-Za-z0-9])(?:gh[pousr]_|github_pat_|AIza|sk-|AKIA|sb_secret_|xox[baprs]-|eyJ|(?:sk|rk)_(?:live|test)_|whsec_|ya29\.|SG\.)[\w.-]{12,}/i,
+  /(?<![A-Za-z0-9])npm_[A-Za-z0-9]{36}/,
+  /:\/\/[^/\s]+:[^/\s]+@|bearer\s+\S{8,}|@generated|auto[- ]generated|do not edit/i,
+];
 export function sensitive(text: string) {
-  return /-----BEGIN .*PRIVATE KEY|(?:api[_-]?key|token|secret|password|passwd|authorization|access_key|database_url)["']?\s*[:=]\s*["'`]?[^\s]{4,}|(?:gh[pousr]_|github_pat_|AIza|sk-|AKIA|sb_secret_|xox[baprs]-|eyJ)[\w.-]{12,}|:\/\/[^/\s]+:[^/\s]+@|bearer\s+\S{8,}|@generated|auto[- ]generated|do not edit/i.test(
-    text,
-  );
+  return secrets.some((pattern) => pattern.test(text));
 }
 // Preserve GitHub's RIGHT line numbers across disjoint hunks and deletions.
 export function parsePatch(patch: string) {
@@ -23,7 +38,14 @@ export function parsePatch(patch: string) {
 }
 export function context(files: Change[]) {
   const selected = files
-    .filter((f) => f.patch && !sensitive(f.path))
+    // changes() already blanks unsafe patches; repeat here for other callers.
+    .filter(
+      (f) =>
+        f.patch &&
+        safePath(f.path) &&
+        !sensitive(f.path) &&
+        !sensitive(f.patch),
+    )
     .map((f) => ({ path: f.path, lines: parsePatch(f.patch) }))
     .filter((f) => f.lines.some((l) => l.added));
   return selected;
@@ -52,13 +74,16 @@ export const schema = z.strictObject({
 });
 export function validate(raw: unknown, files: Context) {
   const report = schema.parse(raw);
-  for (const f of report.findings) {
-    if (
-      !files
-        .find((file) => file.path === f.path)
-        ?.lines.some((l) => l.added && l.right === f.line)
-    )
-      throw Error("Invalid diff location");
-  }
-  return report;
+  const findings = report.findings.filter((f) =>
+    files
+      .find((file) => file.path === f.path)
+      ?.lines.some((l) => l.added && l.right === f.line),
+  );
+  // If nothing can be located, fail instead of presenting a clean review.
+  if (report.findings.length && !findings.length)
+    throw Error("Invalid diff location");
+  findings.sort(
+    (a, b) => levels.indexOf(a.severity) - levels.indexOf(b.severity),
+  );
+  return { ...report, findings };
 }

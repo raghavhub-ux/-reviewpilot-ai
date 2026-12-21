@@ -1,11 +1,24 @@
 import "server-only";
 import { admin } from "@/lib/supabase/admin";
 export { admin };
-import { retrieve, persist } from "../rag/retrieve";
-import { defaultModel, reviewChanges } from "../gemini";
+import { retrieve, persist, buildQuery } from "../rag/retrieve";
+import { defaultModel, reviewChanges, ReviewFailure } from "../gemini";
+import type { ReviewError } from "@/lib/review-errors";
 import { access, changes, getPull, Problem, type Installation } from "./github";
 import { context } from "./patch";
 import { reserveUsage, UsageError, type UsageTicket } from "../billing/usage";
+
+const failures: Partial<Record<ReviewError, string>> = {
+  limited: "Gemini quota or rate limit reached. Try again later.",
+  timeout: "Gemini timed out. Split this change if it keeps happening.",
+  malformed: "Gemini returned an incomplete or invalid review.",
+  blocked: "Gemini declined to review this change.",
+  credentials: "Gemini rejected the server credentials.",
+  model: "Gemini rejected the request. Check the configured model.",
+  upstream: "Gemini is temporarily unavailable.",
+};
+// Repeating these cannot succeed and would spend more requests.
+const permanent: ReviewError[] = ["blocked", "credentials", "model"];
 
 export async function processOne(target?: string) {
   const db = admin();
@@ -76,18 +89,14 @@ export async function processOne(target?: string) {
       ? await retrieve(
           job.user_id,
           repo.id,
-          files
-            .map(
-              (f) =>
-                f.path +
-                " " +
-                f.lines
-                  .filter((l) => l.added)
-                  .map((l) => l.text)
-                  .join("\n")
-                  .slice(0, 500),
-            )
-            .join("\n"),
+          buildQuery(
+            files.map((f) =>
+              [
+                f.path,
+                ...f.lines.filter((l) => l.added).map((l) => l.text.slice(1)),
+              ].join("\n"),
+            ),
+          ),
           files.map((f) => f.path),
           p.base_sha,
         )
@@ -130,14 +139,17 @@ export async function processOne(target?: string) {
       );
       return true;
     }
+    const code = e instanceof ReviewFailure ? e.code : undefined;
     const retry =
       job.attempts < 3 &&
+      !(code && permanent.includes(code)) &&
       (!(e instanceof Problem) || e.status >= 500 || e.status === 429);
     await mark(
       retry ? "queued" : "failed",
       e instanceof Problem
         ? e.message
-        : "Review failed. Check Gemini and database settings.",
+        : ((code && failures[code]) ??
+            "Review failed. Check Gemini and database settings."),
     );
   } finally {
     if (ticket && !(completed && ticket.id))
