@@ -11,10 +11,11 @@ import { embed, pinecone, type Scope } from "./providers";
 type Match = { id: string; path: string; score: number };
 
 const queryLimit = 1800;
-const declaration =
-  /^\s*(?:(?:export|default|public|private|protected|static|abstract|async|pub)\s+)*(?:def|class|interface|enum|type|struct|impl|trait|fn|func|function|const|let)\b/;
-// Give each part a share of the embedding budget, declarations first, so large
-// files are not represented only by their leading imports.
+const declared =
+  /\b(?:function|class|def|interface|type|struct|trait|enum|fn|func|const|let)\s+(?:\([^)]*\)\s*)?([A-Za-z_$][\w$]*)/g;
+const called = /\b([A-Za-z_$][\w$]{3,})\s*\(/g;
+// Give each part a share of the embedding budget. Declared and called names from
+// the whole part come first, so large files are not represented only by imports.
 export function buildQuery(parts: string[]) {
   const joined = parts.join("\n");
   if (joined.length <= queryLimit) return joined;
@@ -22,19 +23,17 @@ export function buildQuery(parts: string[]) {
   return parts
     .map((part) => {
       const [head, ...lines] = part.split("\n");
-      return [
-        head,
-        ...lines.filter((l) => declaration.test(l)),
-        ...lines.filter((l) => !declaration.test(l) && l.trim()),
-      ]
+      const body = lines.join("\n");
+      const names = new Set(
+        [...body.matchAll(declared), ...body.matchAll(called)].map((m) => m[1]),
+      );
+      return [head, [...names].join(" "), ...lines.filter((l) => l.trim())]
         .join("\n")
         .slice(0, share);
     })
     .join("\n")
     .slice(0, queryLimit);
 }
-const declared =
-  /\b(?:function|class|def|interface|type|struct|trait|enum|fn|func|const|let)\s+(?:\([^)]*\)\s*)?([A-Za-z_$][\w$]*)/g;
 export const unavailable = (): Evidence => ({
   status: "unavailable",
   sources: [],

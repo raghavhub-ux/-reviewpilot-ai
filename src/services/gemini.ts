@@ -76,6 +76,19 @@ function classify(error: unknown, signal: AbortSignal) {
   return new ReviewFailure("upstream", 502);
 }
 
+// Log which rule failed, never the model's text: it can quote private source.
+function invalidOutput(error: unknown) {
+  console.warn(
+    "Gemini output rejected",
+    error instanceof z.ZodError
+      ? error.issues.map((i) => i.code + " " + i.path.join("."))
+      : error instanceof SyntaxError
+        ? "invalid JSON"
+        : "invalid content",
+  );
+  return new ReviewFailure("malformed", 502);
+}
+
 // The SDK accepts a subset of JSON Schema. Enforce string limits locally.
 export function outputSchema(lines: number) {
   const schema = z.toJSONSchema(providerSchema(lines), {
@@ -142,8 +155,8 @@ export function geminiEngine(
             severities.indexOf(a.severity) - severities.indexOf(b.severity),
         );
         return result;
-      } catch {
-        throw new ReviewFailure("malformed", 502);
+      } catch (error) {
+        throw invalidOutput(error);
       }
     },
   };
@@ -199,7 +212,7 @@ export async function reviewChanges(
   }
   try {
     return validate(extract(JSON.parse(raw ?? ""), evidence), files);
-  } catch {
-    throw new ReviewFailure("malformed", 502);
+  } catch (error) {
+    throw invalidOutput(error);
   }
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { context, sensitive, validate } from "../../src/services/pr/patch";
 import { geminiEngine, reviewChanges } from "../../src/services/gemini";
 import { buildQuery, select } from "../../src/services/rag/retrieve";
-import { hash } from "../../src/services/rag/chunks";
+import { hash, safeText } from "../../src/services/rag/chunks";
 
 const change = (path: string, patch: string) => ({
   path,
@@ -204,4 +204,47 @@ test("ranking matches any declared symbol and whole file stems only", () => {
     ),
     ["x.ts", "api.ts"],
   );
+});
+
+test("RAG filtering keeps types, digests and long names but not secrets", () => {
+  for (const text of [
+    "interface Session { token: string; password: string; }",
+    'const digest = "' + "a1b2c3d4".repeat(8) + '";',
+    "function " + "handleVeryLongDescriptiveName".repeat(3) + "() {}",
+  ])
+    assert.equal(safeText(text), true, text);
+  for (const text of [
+    'const api_key = "' + "sk-" + '1234567890abcdef"',
+    'const privateKey = "0x' + "ab12".repeat(16) + '"',
+    'const blob = "' + "aB3dE6gH".repeat(8) + '"',
+  ])
+    assert.equal(safeText(text), false, text);
+});
+
+test("queries include calls and methods from the end of a large file", () => {
+  const source =
+    "A.java\n" +
+    "import java.util.List;\n".repeat(300) +
+    "  public void reconcileLedger() { postEntries(); }";
+  const query = buildQuery([source]);
+  assert.match(query, /reconcileLedger/);
+  assert.match(query, /postEntries/);
+});
+
+test("rejected model output is logged by rule, without its text", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  provider(t, () =>
+    reply(
+      JSON.stringify({
+        ...report,
+        findings: [{ ...finding, title: "private-marker".repeat(30) }],
+      }),
+    ),
+  );
+  await assert.rejects(reviewChanges(files, "dummy", "test"), {
+    code: "malformed",
+  });
+  const logged = JSON.stringify(warn.mock.calls.map((c) => c.arguments));
+  assert.match(logged, /too_big findings\.0\.title/);
+  assert.doesNotMatch(logged, /private-marker/);
 });

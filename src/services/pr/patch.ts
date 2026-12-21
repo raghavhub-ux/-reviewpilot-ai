@@ -18,6 +18,8 @@ const secrets = [
     `(?:api[_-]?key|token|secret|password|passwd|authorization|access_key|database_url)["']?\\s*[:=]\\s*${reference}["'\`]?[^\\s]{4,}`,
     "im",
   ),
+  // Private keys without PEM headers, assigned as a quoted literal.
+  /private[_-]?key["']?\s*[:=]\s*["'`][^\s"'`]{16,}/i,
   // The boundary stops words such as "task-management-system" matching "sk-".
   /(?<![A-Za-z0-9])(?:gh[pousr]_|github_pat_|AIza|sk-|AKIA|sb_secret_|xox[baprs]-|eyJ|(?:sk|rk)_(?:live|test)_|whsec_|ya29\.|SG\.)[\w.-]{12,}/i,
   /(?<![A-Za-z0-9])npm_[A-Za-z0-9]{36}/,
