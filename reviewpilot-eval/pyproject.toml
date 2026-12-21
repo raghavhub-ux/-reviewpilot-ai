@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reviewpilot-eval"
+version = "1.0.0"
+description = "Standalone, zero-dependency AI evaluation framework for ReviewPilot AI"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+reviewpilot-eval = "reviewpilot_eval.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

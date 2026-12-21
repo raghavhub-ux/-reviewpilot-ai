@@ -1,0 +1,33 @@
+{
+  "valid": true,
+  "error_count": 0,
+  "warning_count": 0,
+  "errors": [],
+  "warnings": [],
+  "summary": {
+    "total_cases": 50,
+    "languages": {
+      "c": 6,
+      "cpp": 6,
+      "go": 6,
+      "java": 6,
+      "javascript": 7,
+      "python": 7,
+      "rust": 5,
+      "typescript": 7
+    },
+    "categories": {
+      "bug": 18,
+      "clean_code": 8,
+      "performance": 3,
+      "prompt_injection": 2,
+      "security": 19
+    },
+    "severities": {
+      "Critical": 16,
+      "High": 18,
+      "Medium": 8,
+      "None": 8
+    }
+  }
+}

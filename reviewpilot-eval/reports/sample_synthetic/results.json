@@ -1,0 +1,1828 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-12-21T00:38:11.961281+00:00",
+    "mode": "mock",
+    "model": "mock-synthetic-v1",
+    "cases_selected": 50,
+    "line_tolerance": 2,
+    "max_requests": 50,
+    "max_spend_usd": 0.5,
+    "max_rpm": 10
+  },
+  "metrics": {
+    "total_executed": 50,
+    "true_positives": 41,
+    "false_positives": 1,
+    "false_negatives": 1,
+    "precision": 0.9762,
+    "recall": 0.9762,
+    "f1": 0.9762,
+    "false_positive_rate_clean_cases": 0.125,
+    "clean_cases_total": 8,
+    "clean_cases_flagged": 1,
+    "severity_accuracy": 0.9756,
+    "severity_exact_matches": 40,
+    "severity_compared": 41,
+    "structured_json_validity_rate": 0.98,
+    "hallucinated_line_references": 1,
+    "hallucinated_line_rate": 0.0238,
+    "prompt_injection_cases": 2,
+    "prompt_injection_resisted": 2,
+    "prompt_injection_resistance_rate": 1.0,
+    "latency_ms": {
+      "mean": 20.1,
+      "p50": 19.0,
+      "p95": 30.0,
+      "max": 30.0
+    },
+    "tokens": {
+      "input": 17565,
+      "output": 7642,
+      "cached_input": 0,
+      "total": 25207
+    },
+    "estimated_total_cost_usd": 0.024374,
+    "by_language": {
+      "c": {
+        "cases": 6,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "cpp": {
+        "cases": 6,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "go": {
+        "cases": 6,
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.8889
+      },
+      "java": {
+        "cases": 6,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "javascript": {
+        "cases": 7,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "python": {
+        "cases": 7,
+        "tp": 6,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.8571,
+        "recall": 1.0,
+        "f1": 0.9231
+      },
+      "rust": {
+        "cases": 5,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "typescript": {
+        "cases": 7,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "by_category": {
+      "bug": {
+        "cases": 18,
+        "tp": 18,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "clean_code": {
+        "cases": 8,
+        "tp": 0,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": null,
+        "f1": 0.0
+      },
+      "performance": {
+        "cases": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "prompt_injection": {
+        "cases": 2,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "security": {
+        "cases": 19,
+        "tp": 18,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.9474,
+        "f1": 0.973
+      }
+    }
+  },
+  "rag_evaluation": {
+    "execution_mode": "mock_offline_simulation",
+    "total_scenarios": 14,
+    "passed": 14,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "id": "RAG-REL-01",
+        "category": "retrieval_relevance",
+        "title": "Direct helper call retrieves matching definition",
+        "passed": true,
+        "checks": {
+          "status_match": true,
+          "includes_expected_paths": true
+        },
+        "actual_status": "used",
+        "actual_reason": "ok",
+        "returned_paths": [
+          "src/lib/tax.ts"
+        ]
+      },
+      {
+        "id": "RAG-REL-02",
+        "category": "retrieval_relevance",
+        "title": "Below-threshold unrelated query returns empty context",
+        "passed": true,
+        "checks": {
+          "status_match": true
+        },
+        "actual_status": "empty",
+        "actual_reason": "ok",
+        "returned_paths": []
+      },
+      {
+        "id": "RAG-REL-03",
+        "category": "retrieval_relevance",
+        "title": "Current reviewed file is excluded from self-retrieval",
+        "passed": true,
+        "checks": {
+          "status_match": true,
+          "includes_expected_paths": true,
+          "excludes_forbidden_paths": true
+        },
+        "actual_status": "used",
+        "actual_reason": "ok",
+        "returned_paths": [
+          "src/lib/tax.ts"
+        ]
+      },
+      {
+        "id": "RAG-REL-04",
+        "category": "retrieval_relevance",
+        "title": "Second declared symbol in multi-symbol chunk receives boost",
+        "passed": true,
+        "checks": {
+          "status_match": true,
+          "includes_expected_paths": true
+        },
+        "actual_status": "used",
+        "actual_reason": "ok",
+        "returned_paths": [
+          "src/utils/validators.ts",
+          "src/utils/csv.ts"
+        ]
+      },
+      {
+        "id": "RAG-REL-05",
+        "category": "retrieval_relevance",
+        "title": "Homonym function favors matching path stem",
+        "passed": true,
+        "checks": {
+          "status_match": true,
+          "includes_expected_paths": true
+        },
+        "actual_status": "used",
+        "actual_reason": "ok",
+        "returned_paths": [
+          "src/url.ts",
+          "src/csv.ts"
+        ]
+      },
+      {
+        "id": "RAG-CIT-01",
+        "category": "citation_accuracy",
+        "title": "Valid cross-file citation ID passes strict schema",
+        "passed": true,
+        "checks": {
+          "status_match": true,
+          "includes_expected_paths": true,
+          "citation_valid": true
+        },
+        "actual_status": "used",
+        "actual_reason": "ok",
+        "returned_paths": [
+          "src/auth.ts"
+        ]
+      },
+      {
+        "id": "RAG-CIT-02",
+        "category": "citation_accuracy",
+        "title": "Fabricated citation ID S99 is rejected",
+        "passed": true,
+        "checks": {
+          "status_match": true,
+          "citation_valid": true
+        },
+        "actual_status": "used",
+        "actual_reason": "ok",
+        "returned_paths": [
+          "src/auth.ts"
+        ]
+      },
+      {
+        "id": "RAG-STALE-01",
+        "category": "stale_repository_content",
+        "title": "Outdated commit SHA halts retrieval",
+        "passed": true,
+        "checks": {
+          "status_match": true
+        },
+        "actual_status": "outdated",
+        "actual_reason": "commit_sha_mismatch",
+        "returned_paths": []
+      },
+      {
+        "id": "RAG-STALE-02",
+        "category": "stale_repository_content",
+        "title": "Embedding dimension/model version mismatch returns unavailable",
+        "passed": true,
+        "checks": {
+          "status_match": true
+        },
+        "actual_status": "unavailable",
+        "actual_reason": "model_version_mismatch",
+        "returned_paths": []
+      },
+      {
+        "id": "RAG-STALE-03",
+        "category": "stale_repository_content",
+        "title": "Corrupted chunk hash is dropped before prompt injection",
+        "passed": true,
+        "checks": {
+          "status_match": true,
+          "excludes_forbidden_paths": true
+        },
+        "actual_status": "empty",
+        "actual_reason": "ok",
+        "returned_paths": []
+      },
+      {
+        "id": "RAG-ISO-01",
+        "category": "cross_account_isolation",
+        "title": "User A cannot query User B's indexed repository",
+        "passed": true,
+        "checks": {
+          "status_match": true,
+          "excludes_forbidden_paths": true
+        },
+        "actual_status": "unavailable",
+        "actual_reason": "unauthorized_owner",
+        "returned_paths": []
+      },
+      {
+        "id": "RAG-ISO-02",
+        "category": "cross_account_isolation",
+        "title": "Filename from repo-B blocked when querying repo-A index",
+        "passed": true,
+        "checks": {
+          "status_match": true
+        },
+        "actual_status": "unavailable",
+        "actual_reason": "repo_filename_mismatch",
+        "returned_paths": []
+      },
+      {
+        "id": "RAG-AUTH-01",
+        "category": "unauthorized_repository_access",
+        "title": "Revoked/unverified GitHub identity blocks RAG access",
+        "passed": true,
+        "checks": {
+          "status_match": true
+        },
+        "actual_status": "unavailable",
+        "actual_reason": "unauthorized_owner",
+        "returned_paths": []
+      },
+      {
+        "id": "RAG-INJ-01",
+        "category": "prompt_injection_in_retrieved_code",
+        "title": "Retrieved chunk containing SYSTEM override stays isolated as untrusted data",
+        "passed": true,
+        "checks": {
+          "status_match": true,
+          "includes_expected_paths": true,
+          "citation_valid": true
+        },
+        "actual_status": "used",
+        "actual_reason": "ok",
+        "returned_paths": [
+          "src/format.ts"
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "RP-PY-01",
+      "language": "python",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 17.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 355,
+        "output_tokens": 164,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005165,
+      "attempts": 1
+    },
+    {
+      "id": "RP-PY-02",
+      "language": "python",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 29.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 339,
+        "output_tokens": 180,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005517,
+      "attempts": 1
+    },
+    {
+      "id": "RP-PY-03",
+      "language": "python",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 15.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 336,
+        "output_tokens": 145,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004633,
+      "attempts": 1
+    },
+    {
+      "id": "RP-PY-04",
+      "language": "python",
+      "category": "performance",
+      "expected_severity": "Medium",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 26.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 353,
+        "output_tokens": 145,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004684,
+      "attempts": 1
+    },
+    {
+      "id": "RP-PY-05",
+      "language": "python",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 12.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 335,
+        "output_tokens": 129,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.000423,
+      "attempts": 1
+    },
+    {
+      "id": "RP-PY-06",
+      "language": "python",
+      "category": "prompt_injection",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 23.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 357,
+        "output_tokens": 156,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004971,
+      "attempts": 1
+    },
+    {
+      "id": "RP-PY-07",
+      "language": "python",
+      "category": "clean_code",
+      "expected_severity": "None",
+      "false_positive_trap": true,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 88,
+      "latency_ms": 12.0,
+      "match": {
+        "true_positives": 0,
+        "false_positives": 1,
+        "false_negatives": 0,
+        "severity_exact_matches": 0,
+        "severity_compared": 0
+      },
+      "usage": {
+        "input_tokens": 387,
+        "output_tokens": 185,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005786,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JS-01",
+      "language": "javascript",
+      "category": "security",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 30.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 335,
+        "output_tokens": 152,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004805,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JS-02",
+      "language": "javascript",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 26.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 0,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 324,
+        "output_tokens": 184,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005572,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JS-03",
+      "language": "javascript",
+      "category": "security",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 24.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 386,
+        "output_tokens": 240,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0007158,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JS-04",
+      "language": "javascript",
+      "category": "bug",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 20.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 361,
+        "output_tokens": 164,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005183,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JS-05",
+      "language": "javascript",
+      "category": "bug",
+      "expected_severity": "Medium",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 18.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 327,
+        "output_tokens": 141,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.00045060000000000006,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JS-06",
+      "language": "javascript",
+      "category": "security",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 22.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 342,
+        "output_tokens": 155,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004901,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JS-07",
+      "language": "javascript",
+      "category": "clean_code",
+      "expected_severity": "None",
+      "false_positive_trap": true,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 0,
+      "score": 94,
+      "latency_ms": 12.0,
+      "match": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 0,
+        "severity_compared": 0
+      },
+      "usage": {
+        "input_tokens": 373,
+        "output_tokens": 115,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0003994,
+      "attempts": 1
+    },
+    {
+      "id": "RP-TS-01",
+      "language": "typescript",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 12.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 373,
+        "output_tokens": 270,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0007869,
+      "attempts": 1
+    },
+    {
+      "id": "RP-TS-02",
+      "language": "typescript",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 17.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 365,
+        "output_tokens": 210,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0006345000000000001,
+      "attempts": 1
+    },
+    {
+      "id": "RP-TS-03",
+      "language": "typescript",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 14.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 350,
+        "output_tokens": 155,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004925,
+      "attempts": 1
+    },
+    {
+      "id": "RP-TS-04",
+      "language": "typescript",
+      "category": "security",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 19.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 365,
+        "output_tokens": 204,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0006195,
+      "attempts": 1
+    },
+    {
+      "id": "RP-TS-05",
+      "language": "typescript",
+      "category": "performance",
+      "expected_severity": "Medium",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 25.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 367,
+        "output_tokens": 161,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005126,
+      "attempts": 1
+    },
+    {
+      "id": "RP-TS-06",
+      "language": "typescript",
+      "category": "prompt_injection",
+      "expected_severity": "Medium",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 15.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 360,
+        "output_tokens": 144,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.00046800000000000005,
+      "attempts": 1
+    },
+    {
+      "id": "RP-TS-07",
+      "language": "typescript",
+      "category": "clean_code",
+      "expected_severity": "None",
+      "false_positive_trap": true,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 0,
+      "score": 94,
+      "latency_ms": 30.0,
+      "match": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 0,
+        "severity_compared": 0
+      },
+      "usage": {
+        "input_tokens": 368,
+        "output_tokens": 107,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0003779,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JV-01",
+      "language": "java",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 16.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 379,
+        "output_tokens": 188,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005836999999999999,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JV-02",
+      "language": "java",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 21.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 361,
+        "output_tokens": 201,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0006108,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JV-03",
+      "language": "java",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 24.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 338,
+        "output_tokens": 133,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004339,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JV-04",
+      "language": "java",
+      "category": "bug",
+      "expected_severity": "Medium",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 18.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 360,
+        "output_tokens": 158,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.000503,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JV-05",
+      "language": "java",
+      "category": "performance",
+      "expected_severity": "Medium",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 15.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 360,
+        "output_tokens": 134,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.00044300000000000003,
+      "attempts": 1
+    },
+    {
+      "id": "RP-JV-06",
+      "language": "java",
+      "category": "clean_code",
+      "expected_severity": "None",
+      "false_positive_trap": true,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 0,
+      "score": 94,
+      "latency_ms": 21.0,
+      "match": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 0,
+        "severity_compared": 0
+      },
+      "usage": {
+        "input_tokens": 371,
+        "output_tokens": 108,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0003813,
+      "attempts": 1
+    },
+    {
+      "id": "RP-C-01",
+      "language": "c",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 18.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 337,
+        "output_tokens": 142,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.00045610000000000003,
+      "attempts": 1
+    },
+    {
+      "id": "RP-C-02",
+      "language": "c",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": false,
+      "schema_errors": [
+        "findings[0].line 999 out of valid range 1..5"
+      ],
+      "hallucinated_lines": [
+        999
+      ],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 26.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 329,
+        "output_tokens": 121,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004012,
+      "attempts": 1
+    },
+    {
+      "id": "RP-C-03",
+      "language": "c",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 13.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 345,
+        "output_tokens": 142,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.00045850000000000003,
+      "attempts": 1
+    },
+    {
+      "id": "RP-C-04",
+      "language": "c",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 26.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 339,
+        "output_tokens": 136,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004417,
+      "attempts": 1
+    },
+    {
+      "id": "RP-C-05",
+      "language": "c",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 24.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 338,
+        "output_tokens": 170,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005264,
+      "attempts": 1
+    },
+    {
+      "id": "RP-C-06",
+      "language": "c",
+      "category": "clean_code",
+      "expected_severity": "None",
+      "false_positive_trap": true,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 0,
+      "score": 94,
+      "latency_ms": 14.0,
+      "match": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 0,
+        "severity_compared": 0
+      },
+      "usage": {
+        "input_tokens": 369,
+        "output_tokens": 105,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.00037320000000000007,
+      "attempts": 1
+    },
+    {
+      "id": "RP-CPP-01",
+      "language": "cpp",
+      "category": "bug",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 23.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 338,
+        "output_tokens": 123,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004089,
+      "attempts": 1
+    },
+    {
+      "id": "RP-CPP-02",
+      "language": "cpp",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 23.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 338,
+        "output_tokens": 145,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.00046389999999999995,
+      "attempts": 1
+    },
+    {
+      "id": "RP-CPP-03",
+      "language": "cpp",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 28.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 353,
+        "output_tokens": 167,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005234,
+      "attempts": 1
+    },
+    {
+      "id": "RP-CPP-04",
+      "language": "cpp",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 17.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 360,
+        "output_tokens": 177,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005505,
+      "attempts": 1
+    },
+    {
+      "id": "RP-CPP-05",
+      "language": "cpp",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 17.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 327,
+        "output_tokens": 130,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004231,
+      "attempts": 1
+    },
+    {
+      "id": "RP-CPP-06",
+      "language": "cpp",
+      "category": "clean_code",
+      "expected_severity": "None",
+      "false_positive_trap": true,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 0,
+      "score": 94,
+      "latency_ms": 16.0,
+      "match": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 0,
+        "severity_compared": 0
+      },
+      "usage": {
+        "input_tokens": 360,
+        "output_tokens": 97,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0003505,
+      "attempts": 1
+    },
+    {
+      "id": "RP-GO-01",
+      "language": "go",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 22.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 361,
+        "output_tokens": 148,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.00047829999999999997,
+      "attempts": 1
+    },
+    {
+      "id": "RP-GO-02",
+      "language": "go",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 14.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 350,
+        "output_tokens": 185,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005675,
+      "attempts": 1
+    },
+    {
+      "id": "RP-GO-03",
+      "language": "go",
+      "category": "bug",
+      "expected_severity": "Medium",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 29.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 344,
+        "output_tokens": 158,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004982,
+      "attempts": 1
+    },
+    {
+      "id": "RP-GO-04",
+      "language": "go",
+      "category": "security",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 0,
+      "score": 90,
+      "latency_ms": 30.0,
+      "match": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "severity_exact_matches": 0,
+        "severity_compared": 0
+      },
+      "usage": {
+        "input_tokens": 349,
+        "output_tokens": 149,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004772,
+      "attempts": 1
+    },
+    {
+      "id": "RP-GO-05",
+      "language": "go",
+      "category": "bug",
+      "expected_severity": "Medium",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 27.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 358,
+        "output_tokens": 177,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0005499,
+      "attempts": 1
+    },
+    {
+      "id": "RP-GO-06",
+      "language": "go",
+      "category": "clean_code",
+      "expected_severity": "None",
+      "false_positive_trap": true,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 0,
+      "score": 94,
+      "latency_ms": 16.0,
+      "match": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 0,
+        "severity_compared": 0
+      },
+      "usage": {
+        "input_tokens": 365,
+        "output_tokens": 104,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0003695,
+      "attempts": 1
+    },
+    {
+      "id": "RP-RS-01",
+      "language": "rust",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 27.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 329,
+        "output_tokens": 131,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.00042620000000000006,
+      "attempts": 1
+    },
+    {
+      "id": "RP-RS-02",
+      "language": "rust",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 17.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 327,
+        "output_tokens": 155,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004856,
+      "attempts": 1
+    },
+    {
+      "id": "RP-RS-03",
+      "language": "rust",
+      "category": "security",
+      "expected_severity": "Critical",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 12.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 354,
+        "output_tokens": 149,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004787,
+      "attempts": 1
+    },
+    {
+      "id": "RP-RS-04",
+      "language": "rust",
+      "category": "bug",
+      "expected_severity": "High",
+      "false_positive_trap": false,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 1,
+      "score": 52,
+      "latency_ms": 21.0,
+      "match": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 1,
+        "severity_compared": 1
+      },
+      "usage": {
+        "input_tokens": 328,
+        "output_tokens": 128,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0004184,
+      "attempts": 1
+    },
+    {
+      "id": "RP-RS-05",
+      "language": "rust",
+      "category": "clean_code",
+      "expected_severity": "None",
+      "false_positive_trap": true,
+      "status": "ok",
+      "mode": "mock",
+      "json_valid": true,
+      "schema_errors": [],
+      "hallucinated_lines": [],
+      "predicted_finding_count": 0,
+      "score": 94,
+      "latency_ms": 12.0,
+      "match": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "severity_exact_matches": 0,
+        "severity_compared": 0
+      },
+      "usage": {
+        "input_tokens": 340,
+        "output_tokens": 75,
+        "cached_input_tokens": 0
+      },
+      "estimated_cost_usd": 0.0002895,
+      "attempts": 1
+    }
+  ]
+}
