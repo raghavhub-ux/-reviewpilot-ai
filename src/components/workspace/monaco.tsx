@@ -76,6 +76,30 @@ export function Comparison({
       keepCurrentOriginalModel
       keepCurrentModifiedModel
       loading={<p role="status">Preparing comparison…</p>}
+      beforeMount={(monaco) => {
+        monaco.editor.defineTheme("pilot-light-diff", {
+          base: "vs",
+          inherit: true,
+          rules: [],
+          colors: {
+            "diffEditor.removedLineBackground": "#d73a491f",
+            "diffEditor.removedTextBackground": "#d73a4929",
+            "diffEditor.insertedLineBackground": "#1a8b5a16",
+            "diffEditor.insertedTextBackground": "#1a8b5a24",
+          },
+        });
+        monaco.editor.defineTheme("pilot-dark-diff", {
+          base: "vs-dark",
+          inherit: true,
+          rules: [],
+          colors: {
+            "diffEditor.removedLineBackground": "#ad384b20",
+            "diffEditor.removedTextBackground": "#ad384b28",
+            "diffEditor.insertedLineBackground": "#42936814",
+            "diffEditor.insertedTextBackground": "#4293681b",
+          },
+        });
+      }}
       onMount={(editor) => {
         // The React wrapper otherwise disposes the models before the diff widget.
         const pair = editor.getModel();
@@ -89,10 +113,16 @@ export function Comparison({
       original={original}
       modified={improved}
       language={language}
-      theme={(forcedTheme ?? resolvedTheme) === "dark" ? "vs-dark" : "light"}
+      theme={
+        (forcedTheme ?? resolvedTheme) === "dark"
+          ? "pilot-dark-diff"
+          : "pilot-light-diff"
+      }
       options={{
         readOnly: true,
         originalEditable: false,
+        originalAriaLabel: "Original code",
+        modifiedAriaLabel: "Improved code",
         // The editing menu can refresh its actions after the diff context is disposed.
         renderGutterMenu: false,
         links: false,

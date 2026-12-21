@@ -57,6 +57,12 @@ test("diff editor survives rapid toggling and navigation while loading", async (
   await toggle.click();
   const diff = page.locator(".monaco-diff-editor");
   await expect(diff).toBeVisible();
+  await expect(
+    diff.getByRole("textbox", { name: /^Original code/ }),
+  ).toHaveCount(1);
+  await expect(
+    diff.getByRole("textbox", { name: /^Improved code/ }),
+  ).toHaveCount(1);
   await expect(diff.locator(".line-insert").first()).toBeVisible();
   await expect(diff.locator(".line-delete").first()).toBeVisible();
   for (const width of [320, 1440]) {
