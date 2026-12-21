@@ -82,7 +82,7 @@ with expected_tables (migration, object_name, browser_access) as (
         select 1 from pg_catalog.pg_policy p
         join pg_catalog.pg_roles r on r.rolname = 'authenticated'
         where p.polrelid = c.oid and p.polroles = array[r.oid]
-          and p.polqual is not null
+          and p.polpermissive and p.polqual is not null
           and (
             (e.browser_access = 'write' and p.polname = 'own_rows'
               and p.polcmd = '*' and p.polwithcheck is not null)
@@ -91,6 +91,16 @@ with expected_tables (migration, object_name, browser_access) as (
                 then 'own_context' else 'own_read' end)
           )
       ) then 'Expected authenticated ownership policy is absent or incomplete'
+      when e.browser_access in ('read', 'write') and exists (
+        select 1 from pg_catalog.pg_policy p
+        join pg_catalog.pg_roles r on r.rolname = 'authenticated'
+        where p.polrelid = c.oid and p.polpermissive
+          and (0::oid = any(p.polroles) or r.oid = any(p.polroles))
+          and p.polname <> case
+            when e.browser_access = 'write' then 'own_rows'
+            when e.object_name = 'review_context' then 'own_context'
+            else 'own_read' end
+      ) then 'Additional permissive browser policy requires review'
     end as detail
   ) problem
 ), function_checks as (

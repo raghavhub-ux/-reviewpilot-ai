@@ -53,7 +53,8 @@ test("schema verification reports missing objects and detects permission drift",
       grant select on public.code_reviews to anon;
       drop policy own_rows on public.user_preferences;
       drop policy own_read on public.pr_reviews;
-      create policy own_read on public.pr_reviews for select to authenticated;`);
+      create policy own_read on public.pr_reviews for select to authenticated;
+      create policy public_override on public.review_context for select to public using (true);`);
     const mismatches = (await inventory()).filter((row) => row.status === "CHECK");
     assert.deepEqual(mismatches.map((row) => row.object_name), [
       "code_reviews",
@@ -63,6 +64,7 @@ test("schema verification reports missing objects and detects permission drift",
       "pr_reviews",
       "pull_requests",
       "rag_jobs",
+      "review_context",
       "billing_usage",
     ]);
 
