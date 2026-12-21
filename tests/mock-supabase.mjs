@@ -21,7 +21,7 @@ const access = [
 ].join(".");
 let name = "Test user",
   preferences = { language: "typescript", wrap: true, dark: true };
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "http://127.0.0.1:3200");
   res.setHeader(
     "Access-Control-Allow-Headers",
@@ -80,4 +80,17 @@ createServer(async (req, res) => {
   if (path.endsWith("/pr_reviews") || path.endsWith("/code_reviews"))
     return send([]);
   send({}, 404);
-}).listen(3201, "127.0.0.1");
+});
+server.listen(3201, "127.0.0.1");
+// Release port 3201 when Playwright, Ctrl+C or a closing Windows console stops the run.
+// Without this an interrupted run can leave the fixture bound and the next run fails.
+let stopping = false;
+function stop() {
+  if (stopping) return;
+  stopping = true;
+  server.closeAllConnections();
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+for (const signal of ["SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP"])
+  process.on(signal, stop);

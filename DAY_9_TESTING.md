@@ -65,3 +65,11 @@ The bulk of the decrease comes from deferring Recharts. A rendered chart still d
 [The workflow](.github/workflows/ci.yml) runs on pull requests, main, feature branches and the Day 5 integration branch with contents read access only. It splits npm test into API and Playwright steps to avoid executing the API tests twice. Chromium dependencies are installed on the runner. Credentials are never passed to a test job. Check the current commit on the [Actions page](https://github.com/raghavhub-ux/-reviewpilot-ai/actions) when reviewing the PR.
 
 No hosted migrations, live GitHub App events, production user changes, real Gemini or Pinecone requests, real Stripe checkout, purchases or deployments were part of the test suite. Use the [staging checklist](PRODUCTION_CHECKLIST.md) for those provider checks. Keep payments in sandbox mode.
+
+## Final integration QA notes
+
+- `tests/monaco.spec.ts` toggles the diff editor quickly and navigates away while it loads. It fails on any page or console error. The intermittent disposal errors could not be reproduced with it or in about 155 manual navigation cycles.
+- `tests/mock-supabase.mjs` now closes its listener on SIGINT, SIGTERM, SIGBREAK and SIGHUP, and Playwright requests a graceful shutdown. An interrupted run should no longer leave port 3201 bound.
+- If a run is killed abruptly on Windows and ports 3200 or 3201 stay busy, find the owner with `netstat -ano | findstr :3200` and stop it with `taskkill /PID <pid> /T /F`. Repeat for 3201.
+- The shutdown change was verified on Linux only.
+
