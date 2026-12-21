@@ -38,6 +38,18 @@ with expected_tables (migration, object_name, browser_access) as (
     ('005', 'rag_cleanup_index_due', 'rag_cleanup', array['index_name', 'due']),
     ('005', 'billing_events_owner', 'billing_events', array['user_id']),
     ('005', 'pr_history_page', 'pr_reviews', array['user_id', 'created_at', 'id'])
+), expected_triggers (migration, table_name, trigger_name, function_name, event_type) as (
+  values
+    ('001', 'profiles', 'touch', 'touch_updated()', 19),
+    ('001', 'user_preferences', 'touch', 'touch_updated()', 19),
+    ('001', 'code_reviews', 'touch', 'touch_updated()', 19),
+    ('001', 'review_findings', 'touch', 'touch_updated()', 19),
+    ('002', 'github_repositories', 'touch', 'touch_updated()', 19),
+    ('002', 'pull_requests', 'touch', 'touch_updated()', 19),
+    ('002', 'review_jobs', 'touch', 'touch_updated()', 19),
+    ('002', 'pr_reviews', 'touch', 'touch_updated()', 19),
+    ('003', 'rag_jobs', 'touch', 'touch_updated()', 19),
+    ('003', 'rag_jobs', 'retire', 'rag_retire()', 25)
 ), table_checks as (
   select e.migration, 'table' as object_type, e.object_name,
     case when c.oid is null then 'MISSING'
@@ -146,10 +158,31 @@ with expected_tables (migration, object_name, browser_access) as (
         ), false
     ) as matches
   ) definition
+), trigger_checks as (
+  -- pg_trigger.tgtype: row(1), before(2), delete(8), update(16).
+  select e.migration, 'trigger' as object_type,
+    e.table_name || '.' || e.trigger_name as object_name,
+    case when t.oid is null then 'MISSING'
+         when t.tgenabled not in ('O', 'A') or t.tgtype <> e.event_type
+           or t.tgfoid is distinct from to_regprocedure('public.' || e.function_name)
+           then 'CHECK'
+         else 'OK' end as status,
+    case when t.oid is null then 'Expected table trigger'
+         when t.tgenabled not in ('O', 'A') then 'Trigger is disabled for normal writes'
+         when t.tgtype <> e.event_type then 'Trigger timing or events differ from the migration'
+         when t.tgfoid is distinct from to_regprocedure('public.' || e.function_name)
+           then 'Trigger function differs from the migration'
+         else 'Expected enabled trigger' end as detail
+  from expected_triggers e
+  left join pg_catalog.pg_trigger t
+    on t.tgrelid = to_regclass('public.' || e.table_name)
+    and t.tgname = e.trigger_name and not t.tgisinternal
 )
 select * from table_checks
 union all
 select * from function_checks
 union all
 select * from index_checks
+union all
+select * from trigger_checks
 order by migration, object_type, object_name;

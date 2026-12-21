@@ -76,6 +76,14 @@ test("schema verification reports missing objects and detects permission drift",
     await db.exec(`drop index public.rag_cleanup_owner;
       create index rag_cleanup_owner on public.rag_cleanup(user_id, repo_id);`);
     assert.equal((await index())?.status, "OK");
+
+    const retireTrigger = async () =>
+      (await inventory()).find((row) => row.object_name === "rag_jobs.retire");
+    assert.equal((await retireTrigger())?.status, "OK");
+    await db.exec("alter table public.rag_jobs disable trigger retire");
+    assert.equal((await retireTrigger())?.status, "CHECK");
+    await db.exec("drop trigger retire on public.rag_jobs");
+    assert.equal((await retireTrigger())?.status, "MISSING");
   } finally {
     await db.close();
   }
