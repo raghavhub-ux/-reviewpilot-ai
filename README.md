@@ -29,7 +29,7 @@ An AI-powered code review tool for code snippets and GitHub pull requests. Built
 Requires Node.js 24 and npm.
 
 ```bash
-git clone --branch feature/day10-launch-deployment https://github.com/raghavhub-ux/-reviewpilot-ai.git reviewpilot
+git clone https://github.com/raghavhub-ux/-reviewpilot-ai.git reviewpilot
 cd reviewpilot
 npm ci
 npm run dev
