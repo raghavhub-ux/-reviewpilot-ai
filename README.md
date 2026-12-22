@@ -2,6 +2,8 @@
 
 An AI-powered code review tool for code snippets and GitHub pull requests. Built with Next.js, Gemini and Supabase.
 
+[Try the live demo](https://reviewpilot-ai-sigma.vercel.app/demo/editor) — local code checks, no login or API key required.
+
 ![ReviewPilot AI](docs/screenshots/landing.png)
 
 ## Features
