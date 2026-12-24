@@ -6,11 +6,16 @@ test("guard private pages, login, refresh, profile and sign out", async ({
   for (const path of [
     "/dashboard",
     "/repositories",
+    "/repositories/context",
+    "/repositories/automation",
+    "/pull-requests",
     "/editor",
     "/reviews/x",
     "/settings",
     "/history",
     "/analytics",
+    "/billing",
+    "/reset-password",
   ]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login$/);
@@ -28,6 +33,46 @@ test("guard private pages, login, refresh, profile and sign out", async ({
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/history");
   await expect(page).toHaveURL(/\/login$/);
+});
+test("saved reviews stay private across logout and account changes", async ({
+  page,
+}) => {
+  const owner = "owner@example.org";
+  const filename = page.getByText("owner-only.py", { exact: true });
+  const summary = page.getByText("Saved review for the owner");
+  const logout = page.getByRole("button", { name: "Log out" });
+
+  await login(page, owner);
+  await page.goto("/history");
+  await filename.click();
+  await expect(page).toHaveURL(/\/reviews\//);
+  await expect(summary).toBeVisible();
+  const detail = page.url();
+
+  await logout.click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto(detail);
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(summary).toHaveCount(0);
+
+  await login(page);
+  await page.goto("/history");
+  await expect(page.getByText("No reviews found.")).toBeVisible();
+  await expect(filename).toHaveCount(0);
+  await page.goto(detail);
+  await expect(
+    page.getByRole("heading", { name: "Review unavailable" }),
+  ).toBeVisible();
+  await expect(summary).toHaveCount(0);
+
+  await logout.click();
+  await expect(page).toHaveURL(/\/login$/);
+  await login(page, owner);
+  await page.goto("/history");
+  await expect(filename).toBeVisible();
+  await filename.click();
+  await expect(page).toHaveURL(detail);
+  await expect(summary).toBeVisible();
 });
 test("signup confirmation message and recovery callback", async ({ page }) => {
   await page.goto("/signup");
